@@ -1,0 +1,908 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Day 08 お掃除チェック表</title>
+<style>
+  :root{
+    --bg:#eef6f7; --surface:#ffffff; --surface2:#e3f0f2; --ink:#16323a; --muted:#52707a;
+    --line:#c4dde2; --teal:#0e7c86; --teal-dark:#0a5f67; --teal-soft:#d9eff1;
+    --green:#2e8b3a; --green-soft:#e2f3e0;
+    --yellow:#9a7400; --yellow-soft:#fdf3cf;
+    --orange:#c25e00; --orange-soft:#fdeeda;
+    --red:#c22e2e; --red-soft:#fbe7e7;
+    --gray:#5d6d72; --gray-soft:#e8edef;
+    --shadow:0 8px 24px rgba(14,80,90,.13); --radius:18px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#102024; --surface:#1a2f35; --surface2:#213b42; --ink:#eaf5f6; --muted:#a9c6cc;
+      --line:#33545c; --teal:#4fc3cf; --teal-dark:#7fd6de; --teal-soft:#173f45;
+      --green:#7fd68c; --green-soft:#1d3d24;
+      --yellow:#f2d06b; --yellow-soft:#453a12;
+      --orange:#ffb26b; --orange-soft:#4a2f14;
+      --red:#ff9d9d; --red-soft:#4a2121;
+      --gray:#b3c2c6; --gray-soft:#2a3a3f;
+      --shadow:0 8px 24px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic","Noto Sans JP",system-ui,sans-serif;
+    font-size:18px; line-height:1.55;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{
+    outline:3px solid var(--teal); outline-offset:2px;
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:8px 16px 56px}
+
+  .notice-bar{text-align:center;padding:14px 16px 4px}
+  .notice-bar a{display:inline-block;background:#c0392b;color:#fff;font-size:18px;font-weight:bold;
+    text-decoration:none;border-radius:999px;padding:12px 26px;min-height:48px}
+  .notice-bar a:hover{background:#a93226}
+
+  .head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 18px;margin:14px 2px 18px}
+  .day-chip{display:inline-block;background:var(--teal);color:#fff;font-weight:700;font-size:15px;
+    padding:4px 14px;border-radius:999px;letter-spacing:.04em}
+  @media (prefers-color-scheme:dark){.day-chip{color:#0b2b30}}
+  h1{font-size:clamp(30px,5.5vw,42px);line-height:1.2;margin:6px 0 2px}
+  .head .today{color:var(--muted);font-size:17px;margin:0}
+  .head .spacer{flex:1}
+  .add-jump{background:var(--teal);color:#fff;border:0;border-radius:999px;min-height:56px;
+    padding:12px 26px;font-size:19px;font-weight:700;box-shadow:var(--shadow)}
+  @media (prefers-color-scheme:dark){.add-jump{color:#0b2b30}}
+  .add-jump:hover{background:var(--teal-dark)}
+
+  .summary{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+  .sum-card{background:var(--surface);border:2px solid var(--line);border-radius:var(--radius);
+    padding:14px 8px 12px;text-align:center;min-height:104px}
+  .sum-card .num{display:block;font-size:36px;font-weight:800;line-height:1.1}
+  .sum-card .lbl{display:block;font-size:15px;color:var(--muted);margin-top:4px}
+  .sum-card.warn .num{color:var(--red)}
+  .sum-card.ok .num{color:var(--green)}
+  @media (max-width:640px){.summary{grid-template-columns:repeat(2,1fr)}}
+
+  .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:4px 2px 14px}
+  .toolbar .lbl{font-weight:700;font-size:17px}
+  .sort-btn{background:var(--surface);border:2px solid var(--line);border-radius:999px;
+    min-height:48px;padding:8px 20px;font-size:17px;font-weight:700}
+  .sort-btn[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+  @media (prefers-color-scheme:dark){.sort-btn[aria-pressed="true"]{color:#0b2b30}}
+
+  .places{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+  @media (max-width:400px){.places{grid-template-columns:1fr}}
+  .place{background:var(--surface);border:2px solid var(--line);border-radius:var(--radius);
+    padding:16px 18px 14px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px}
+  .place .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .place .name{font-size:26px;font-weight:800;line-height:1.25;word-break:break-word}
+  .badge{font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px;background:var(--gray-soft);color:var(--gray)}
+  .status{margin-left:auto;font-size:15px;font-weight:800;border-radius:999px;padding:4px 14px;white-space:nowrap}
+  .st-ok{background:var(--green-soft);color:var(--green)}
+  .st-soon{background:var(--yellow-soft);color:var(--yellow)}
+  .st-late{background:var(--orange-soft);color:var(--orange)}
+  .st-verylate{background:var(--red-soft);color:var(--red)}
+  .st-never{background:var(--gray-soft);color:var(--gray)}
+  .place .last{color:var(--muted);font-size:17px}
+  .place .days{font-size:44px;font-weight:800;line-height:1.1}
+  .place .days small{font-size:20px;font-weight:700}
+  .d-ok{color:var(--green)} .d-soon{color:var(--yellow)}
+  .d-late{color:var(--orange)} .d-verylate{color:var(--red)} .d-never{color:var(--gray)}
+  .place .interval{color:var(--muted);font-size:16px}
+  .bar{height:12px;border-radius:999px;background:var(--surface2);overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:999px}
+  .bar .b-ok{background:var(--green)} .bar .b-soon{background:#d9a400}
+  .bar .b-late{background:#e07b1f} .bar .b-verylate{background:var(--red)} .bar .b-never{background:var(--gray)}
+  .clean-btn{background:var(--teal);color:#fff;border:0;border-radius:14px;min-height:60px;
+    font-size:21px;font-weight:800;padding:12px;width:100%;margin-top:4px}
+  @media (prefers-color-scheme:dark){.clean-btn{color:#0b2b30}}
+  .clean-btn:hover{background:var(--teal-dark)}
+  .clean-btn:active{transform:translateY(1px)}
+  .place .sub-actions{display:flex;flex-wrap:wrap;gap:8px}
+  .mini-btn{background:var(--surface2);border:2px solid var(--line);border-radius:999px;
+    min-height:44px;padding:6px 16px;font-size:16px;font-weight:700}
+  .mini-btn.danger{color:var(--red)}
+  .record-panel,.edit-panel{background:var(--surface2);border-radius:14px;padding:14px;display:none;flex-direction:column;gap:10px}
+  .record-panel.open,.edit-panel.open{display:flex}
+  .record-panel label,.edit-panel label{font-size:16px;font-weight:700;display:flex;flex-direction:column;gap:6px}
+  .record-panel input,.edit-panel input,.edit-panel select{
+    background:var(--surface);border:2px solid var(--line);border-radius:12px;
+    min-height:52px;padding:10px 14px;font-size:18px;width:100%}
+  .panel-actions{display:flex;gap:10px;flex-wrap:wrap}
+  .panel-actions .primary{background:var(--teal);color:#fff;border:0;border-radius:12px;
+    min-height:52px;padding:10px 22px;font-size:18px;font-weight:800;flex:1}
+  @media (prefers-color-scheme:dark){.panel-actions .primary{color:#0b2b30}}
+  .panel-actions .ghost{background:var(--surface);border:2px solid var(--line);border-radius:12px;
+    min-height:52px;padding:10px 20px;font-size:17px;font-weight:700}
+
+  .empty{background:var(--surface);border:2px dashed var(--line);border-radius:var(--radius);
+    padding:36px 20px;text-align:center;color:var(--muted);font-size:19px}
+
+  section.block{background:var(--surface);border:2px solid var(--line);border-radius:var(--radius);
+    padding:20px;margin-top:26px;box-shadow:var(--shadow)}
+  section.block h2{font-size:25px;margin:0 0 6px}
+  section.block .desc{color:var(--muted);margin:0 0 16px;font-size:17px}
+
+  .chips{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px}
+  .chip{background:var(--teal-soft);border:2px solid var(--teal);color:var(--ink);border-radius:999px;
+    min-height:52px;padding:8px 20px;font-size:18px;font-weight:700}
+  .chip:hover{background:var(--teal);color:#fff}
+  @media (prefers-color-scheme:dark){.chip:hover{color:#0b2b30}}
+  .chip:disabled{opacity:.4;cursor:default;background:var(--gray-soft);border-color:var(--line)}
+  .chip:disabled:hover{background:var(--gray-soft);color:var(--ink)}
+
+  .add-form{display:grid;grid-template-columns:1fr 220px auto;gap:12px;align-items:end}
+  .add-form label{font-size:16px;font-weight:700;display:flex;flex-direction:column;gap:6px}
+  .add-form input,.add-form select{background:var(--surface);border:2px solid var(--line);
+    border-radius:12px;min-height:56px;padding:10px 14px;font-size:19px;width:100%}
+  .add-form .submit{background:var(--teal);color:#fff;border:0;border-radius:12px;min-height:56px;
+    padding:10px 28px;font-size:19px;font-weight:800}
+  @media (prefers-color-scheme:dark){.add-form .submit{color:#0b2b30}}
+  @media (max-width:640px){.add-form{grid-template-columns:1fr}}
+
+  .history-head{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+  .history-head h2{margin:0}
+  .history-head select{background:var(--surface);border:2px solid var(--line);border-radius:12px;
+    min-height:52px;padding:8px 14px;font-size:17px;margin-left:auto}
+  .hist-list{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column}
+  .hist-item{display:flex;align-items:center;gap:14px;padding:12px 4px;border-top:1px solid var(--line);flex-wrap:wrap}
+  .hist-item:first-child{border-top:0}
+  .hist-date{font-weight:800;font-size:18px;white-space:nowrap}
+  .hist-place{font-size:19px;font-weight:700}
+  .hist-memo{color:var(--muted);font-size:16px;word-break:break-word}
+  .hist-del{margin-left:auto;background:none;border:2px solid var(--line);border-radius:999px;
+    min-height:44px;padding:6px 16px;font-size:15px;font-weight:700;color:var(--red)}
+  .hist-empty{color:var(--muted);text-align:center;padding:24px 0 8px;font-size:18px}
+
+  .backup-actions{display:flex;flex-wrap:wrap;gap:12px}
+  .backup-btn{background:var(--surface2);border:2px solid var(--teal);border-radius:14px;
+    min-height:56px;padding:10px 22px;font-size:18px;font-weight:800}
+  .backup-btn:hover{background:var(--teal-soft)}
+  .backup-btn.danger{border-color:var(--red);color:var(--red)}
+  .backup-note{color:var(--muted);font-size:16px;margin:14px 0 0}
+
+  .modal-back{position:fixed;inset:0;background:rgba(10,30,35,.55);display:none;
+    align-items:center;justify-content:center;padding:20px;z-index:50}
+  .modal-back.open{display:flex}
+  .modal{background:var(--surface);color:var(--ink);border-radius:20px;max-width:480px;width:100%;
+    padding:26px 24px;box-shadow:var(--shadow)}
+  .modal h3{font-size:23px;margin:0 0 10px}
+  .modal p{margin:0 0 20px;font-size:18px;white-space:pre-line}
+  .modal-actions{display:flex;gap:12px;flex-wrap:wrap}
+  .modal-actions button{flex:1;min-height:56px;border-radius:12px;font-size:18px;font-weight:800;padding:10px}
+  .modal-actions .cancel{background:var(--surface2);border:2px solid var(--line)}
+  .modal-actions .ok{background:var(--teal);color:#fff;border:0}
+  @media (prefers-color-scheme:dark){.modal-actions .ok{color:#0b2b30}}
+  .modal-actions .ok.danger{background:#c22e2e;color:#fff}
+
+  .toast{position:fixed;left:50%;width:max-content;transform:translateX(-50%) translateY(20px);bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:var(--ink);color:var(--bg);border-radius:999px;padding:12px 22px;font-size:17px;font-weight:700;
+    display:flex;align-items:center;gap:16px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:60;
+    max-width:calc(100vw - 32px);text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+  .toast button{background:none;border:0;color:inherit;font-weight:800;text-decoration:underline;
+    min-height:44px;padding:6px 8px;font-size:17px}
+  @media (prefers-reduced-motion:reduce){.toast{transition:none} html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="notice-bar"><a href="notice.html">⚠ ご利用前に必ずお読みください</a></div>
+
+<div class="wrap">
+  <header class="head">
+    <div>
+      <span class="day-chip">100日アプリ開発 Day 08</span>
+      <h1>お掃除チェック表</h1>
+      <p class="today" id="todayLabel"></p>
+    </div>
+    <div class="spacer"></div>
+    <button type="button" class="add-jump" id="addJump">＋ 場所を追加</button>
+  </header>
+
+  <div class="summary" id="summary"></div>
+
+  <div class="toolbar" role="group" aria-label="並び替え">
+    <span class="lbl">並び替え：</span>
+    <button type="button" class="sort-btn" data-sort="late" aria-pressed="true">遅れている順</button>
+    <button type="button" class="sort-btn" data-sort="name" aria-pressed="false">名前順</button>
+    <button type="button" class="sort-btn" data-sort="recent" aria-pressed="false">最近掃除した順</button>
+  </div>
+
+  <div class="places" id="places"></div>
+  <div class="empty" id="placesEmpty" hidden>
+    まだ場所が登録されていません。<br>下の「場所を追加」から、よく掃除する場所を入れてください。
+  </div>
+
+  <section class="block" id="addSection">
+    <h2>場所を追加</h2>
+    <p class="desc">よくある場所は、ボタンを押すだけで追加できます（目安はあとから変えられます）。</p>
+    <div class="chips" id="chips"></div>
+    <form class="add-form" id="addForm">
+      <label>場所の名前
+        <input type="text" id="newName" placeholder="例：台所、2階のトイレ" maxlength="40" autocomplete="off">
+      </label>
+      <label>掃除の目安
+        <select id="newInterval">
+          <option value="1">毎日</option>
+          <option value="3">3日ごと</option>
+          <option value="7" selected>1週間ごと</option>
+          <option value="14">2週間ごと</option>
+          <option value="30">1か月ごと</option>
+        </select>
+      </label>
+      <button type="submit" class="submit">追加する</button>
+    </form>
+  </section>
+
+  <section class="block">
+    <div class="history-head">
+      <h2>掃除の履歴</h2>
+      <select id="historyFilter" aria-label="履歴を場所で絞り込む"></select>
+    </div>
+    <ul class="hist-list" id="historyList"></ul>
+    <p class="hist-empty" id="historyEmpty" hidden>まだ掃除の記録がありません。「掃除した」ボタンを押すと、ここに残ります。</p>
+  </section>
+
+  <section class="block">
+    <h2>保存とバックアップ</h2>
+    <p class="desc">記録はこの端末のブラウザに自動で保存されます。念のため、ときどきバックアップを書き出しておくと安心です。</p>
+    <div class="backup-actions">
+      <button type="button" class="backup-btn" id="csvBtn">CSV書き出し</button>
+      <button type="button" class="backup-btn" id="jsonExportBtn">JSONバックアップ書き出し</button>
+      <button type="button" class="backup-btn" id="jsonImportBtn">JSON読み込み（復元）</button>
+      <input type="file" id="jsonFile" accept=".json,application/json" hidden>
+      <button type="button" class="backup-btn danger" id="deleteExamplesBtn" hidden>例をすべて削除</button>
+    </div>
+    <p class="backup-note">JSON読み込みをすると、今の記録はファイルの内容に置き換わります（読み込む前に確認が出ます）。</p>
+  </section>
+</div>
+
+<div class="modal-back" id="modalBack">
+  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h3 id="modalTitle"></h3>
+    <p id="modalBody"></p>
+    <div class="modal-actions">
+      <button type="button" class="cancel" id="modalCancel">やめる</button>
+      <button type="button" class="ok" id="modalOk">はい</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+  var STORAGE_KEY = "day08-osouji-v1";
+
+  var PRESETS = [
+    {name:"台所", interval:3},
+    {name:"お風呂", interval:3},
+    {name:"トイレ", interval:3},
+    {name:"玄関", interval:7},
+    {name:"リビング", interval:7},
+    {name:"寝室", interval:7},
+    {name:"洗面所", interval:7},
+    {name:"ベランダ", interval:30},
+    {name:"冷蔵庫", interval:30},
+    {name:"エアコン", interval:30},
+    {name:"窓・サッシ", interval:30},
+    {name:"車の中", interval:14}
+  ];
+  var INTERVAL_LABELS = {1:"毎日",3:"3日ごと",7:"1週間ごと",14:"2週間ごと",30:"1か月ごと"};
+
+  var places = [];
+  var history = [];
+  var sortMode = "late";
+  var historyFilter = "all";
+  var openPanel = null; /* {placeId, kind} */
+
+  /* ---------- 日付の道具 ---------- */
+  function pad(n){ return (n<10?"0":"")+n; }
+  function toISO(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+  function todayISO(){ return toISO(new Date()); }
+  function parseISO(s){
+    var p = String(s).split("-");
+    return new Date(Number(p[0]), Number(p[1])-1, Number(p[2]));
+  }
+  function daysBetween(fromISO, toISODate){
+    var a = parseISO(fromISO), b = parseISO(toISODate);
+    return Math.round((b - a) / 86400000);
+  }
+  function addDays(iso, n){
+    var d = parseISO(iso); d.setDate(d.getDate()+n); return toISO(d);
+  }
+  var WEEKDAYS = ["日","月","火","水","木","金","土"];
+  function formatJP(iso){
+    var d = parseISO(iso);
+    return d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日（"+WEEKDAYS[d.getDay()]+"）";
+  }
+  function formatShort(iso){
+    var d = parseISO(iso);
+    return (d.getMonth()+1)+"月"+d.getDate()+"日（"+WEEKDAYS[d.getDay()]+"）";
+  }
+  function uid(){
+    return Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+  }
+  function esc(s){
+    return String(s==null?"":s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  /* ---------- 保存・読み込み ---------- */
+  function save(){
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({places:places, history:history}));
+    }catch(e){ /* 保存できなくても画面は動かす */ }
+  }
+  function seedExamples(){
+    var today = todayISO();
+    var defs = [
+      {name:"トイレ", interval:3, lastDaysAgo:1, memo:"便器と床を拭きました"},
+      {name:"台所", interval:3, lastDaysAgo:4, memo:"コンロまわり"},
+      {name:"お風呂", interval:3, lastDaysAgo:6, memo:"排水口も"},
+      {name:"リビング", interval:7, lastDaysAgo:9, memo:"掃除機と拭き掃除"},
+      {name:"玄関", interval:7, lastDaysAgo:18, memo:"たたきを水拭き"},
+      {name:"ベランダ", interval:30, lastDaysAgo:null, memo:""}
+    ];
+    places = []; history = [];
+    defs.forEach(function(def){
+      var p = {id:uid(), name:def.name, interval:def.interval, example:true};
+      places.push(p);
+      if(def.lastDaysAgo !== null){
+        history.push({id:uid(), placeId:p.id, placeName:p.name,
+          date:addDays(today, -def.lastDaysAgo), memo:def.memo});
+      }
+    });
+  }
+  function load(){
+    var raw = null;
+    try{ raw = localStorage.getItem(STORAGE_KEY); }catch(e){}
+    if(raw === null){
+      seedExamples();
+      save();
+      return;
+    }
+    try{
+      var data = JSON.parse(raw);
+      var clean = sanitizeData(data.places, data.history);
+      places = clean.places;
+      history = clean.history;
+    }catch(e){
+      places = []; history = [];
+    }
+  }
+  /* 外から来たデータ（JSON読み込み・保存済みデータ）は、IDを作り直して安全な形に整える */
+  function sanitizeData(rawPlaces, rawHistory){
+    var idMap = {};
+    var cleanPlaces = (Array.isArray(rawPlaces) ? rawPlaces : [])
+      .filter(function(p){ return p && typeof p.name === "string" && p.name.trim(); })
+      .map(function(p){
+        var newId = uid();
+        if(p.id != null) idMap[String(p.id)] = newId;
+        return {id:newId, name:p.name.trim(), interval:Number(p.interval) || 7, example:!!p.example};
+      });
+    var byId = {};
+    cleanPlaces.forEach(function(p){ byId[p.id] = p; });
+    var cleanHistory = (Array.isArray(rawHistory) ? rawHistory : [])
+      .filter(function(h){
+        return h && idMap[String(h.placeId)] && /^\d{4}-\d{2}-\d{2}$/.test(String(h.date));
+      })
+      .map(function(h){
+        var pid = idMap[String(h.placeId)];
+        return {id:uid(), placeId:pid, placeName:byId[pid].name, date:String(h.date),
+          memo:typeof h.memo === "string" ? h.memo : ""};
+      });
+    return {places:cleanPlaces, history:cleanHistory};
+  }
+
+  /* ---------- 場所の状態 ---------- */
+  function lastCleaned(placeId){
+    var best = null;
+    history.forEach(function(h){
+      if(h.placeId === placeId && (best === null || h.date > best)) best = h.date;
+    });
+    return best;
+  }
+  function placeState(place){
+    var last = lastCleaned(place.id);
+    if(!last){
+      return {last:null, days:null, ratio:Infinity, level:"never", label:"まだ記録がありません"};
+    }
+    var days = daysBetween(last, todayISO());
+    var ratio = days / place.interval;
+    var level, label;
+    if(days === 0){ level="ok"; label="今日掃除しました"; }
+    else if(ratio < 0.7){ level="ok"; label="きれいです"; }
+    else if(ratio <= 1){ level="soon"; label="そろそろです"; }
+    else if(ratio <= 2){ level="late"; label="遅れています"; }
+    else { level="verylate"; label="だいぶ遅れています"; }
+    return {last:last, days:days, ratio:ratio, level:level, label:label};
+  }
+  function sortedPlaces(){
+    var arr = places.slice();
+    if(sortMode === "name"){
+      arr.sort(function(a,b){ return a.name.localeCompare(b.name, "ja"); });
+    }else if(sortMode === "recent"){
+      arr.sort(function(a,b){
+        var la = lastCleaned(a.id) || "", lb = lastCleaned(b.id) || "";
+        if(la !== lb) return la < lb ? 1 : -1;
+        return a.name.localeCompare(b.name, "ja");
+      });
+    }else{ /* late: 遅れている順。記録なしが先頭、その後は目安に対する遅れ具合 */
+      arr.sort(function(a,b){
+        var sa = placeState(a), sb = placeState(b);
+        if(sa.ratio !== sb.ratio) return sb.ratio - sa.ratio;
+        var da = sa.days===null?9999:sa.days, db = sb.days===null?9999:sb.days;
+        if(da !== db) return db - da;
+        return a.name.localeCompare(b.name, "ja");
+      });
+    }
+    return arr;
+  }
+
+  /* ---------- 確認ダイアログ ---------- */
+  var modalBack = document.getElementById("modalBack");
+  var modalTitle = document.getElementById("modalTitle");
+  var modalBody = document.getElementById("modalBody");
+  var modalOk = document.getElementById("modalOk");
+  var modalCancel = document.getElementById("modalCancel");
+  var modalCallback = null;
+  function confirmDialog(title, body, okLabel, danger, cb){
+    modalTitle.textContent = title;
+    modalBody.textContent = body;
+    modalOk.textContent = okLabel || "はい";
+    modalOk.className = "ok" + (danger ? " danger" : "");
+    modalCallback = cb;
+    modalBack.classList.add("open");
+    modalCancel.focus();
+  }
+  function closeModal(){
+    modalBack.classList.remove("open");
+    modalCallback = null;
+  }
+  modalCancel.addEventListener("click", closeModal);
+  modalBack.addEventListener("click", function(e){ if(e.target === modalBack) closeModal(); });
+  modalOk.addEventListener("click", function(){
+    var cb = modalCallback;
+    closeModal();
+    if(cb) cb();
+  });
+
+  /* ---------- トースト ---------- */
+  var toast = document.getElementById("toast");
+  var toastTimer = null;
+  function showToast(msg, undoFn){
+    toast.innerHTML = "";
+    var span = document.createElement("span");
+    span.textContent = msg;
+    toast.appendChild(span);
+    if(undoFn){
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = "取り消す";
+      btn.addEventListener("click", function(){
+        hideToast();
+        undoFn();
+      });
+      toast.appendChild(btn);
+    }
+    toast.classList.add("show");
+    if(toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, 6000);
+  }
+  function hideToast(){
+    toast.classList.remove("show");
+    if(toastTimer){ clearTimeout(toastTimer); toastTimer = null; }
+  }
+
+  /* ---------- 描画 ---------- */
+  var placesEl = document.getElementById("places");
+  var placesEmptyEl = document.getElementById("placesEmpty");
+  var summaryEl = document.getElementById("summary");
+  var chipsEl = document.getElementById("chips");
+  var historyListEl = document.getElementById("historyList");
+  var historyEmptyEl = document.getElementById("historyEmpty");
+  var historyFilterEl = document.getElementById("historyFilter");
+  var deleteExamplesBtn = document.getElementById("deleteExamplesBtn");
+
+  document.getElementById("todayLabel").textContent = "今日は " + formatJP(todayISO()) + " です";
+
+  function renderSummary(){
+    var today = todayISO();
+    var cleanedToday = {};
+    history.forEach(function(h){ if(h.date === today) cleanedToday[h.placeId] = true; });
+    var todayCount = Object.keys(cleanedToday).length;
+    var lateCount = 0, neverCount = 0;
+    places.forEach(function(p){
+      var st = placeState(p);
+      if(st.level === "never") neverCount++;
+      else if(st.ratio > 1) lateCount++;
+    });
+    summaryEl.innerHTML =
+      '<div class="sum-card"><span class="num">' + places.length + '</span><span class="lbl">場所の数</span></div>' +
+      '<div class="sum-card ok"><span class="num">' + todayCount + '</span><span class="lbl">今日掃除した場所</span></div>' +
+      '<div class="sum-card warn"><span class="num">' + lateCount + '</span><span class="lbl">目安を過ぎた場所</span></div>' +
+      '<div class="sum-card"><span class="num">' + neverCount + '</span><span class="lbl">まだ記録がない場所</span></div>';
+  }
+
+  function intervalOptions(selected){
+    return [1,3,7,14,30].map(function(v){
+      return '<option value="' + v + '"' + (v===selected?" selected":"") + '>' + INTERVAL_LABELS[v] + '</option>';
+    }).join("");
+  }
+
+  function renderPlaces(){
+    var arr = sortedPlaces();
+    placesEmptyEl.hidden = arr.length !== 0;
+    placesEl.innerHTML = arr.map(function(p){
+      var st = placeState(p);
+      var daysHtml, lastHtml, barPct;
+      if(st.last === null){
+        daysHtml = '<div class="days d-never">— <small>まだです</small></div>';
+        lastHtml = '<div class="last">前回の掃除：記録がありません</div>';
+        barPct = 100;
+      }else if(st.days === 0){
+        daysHtml = '<div class="days d-ok">今日 <small>掃除しました</small></div>';
+        lastHtml = '<div class="last">前回の掃除：' + formatShort(st.last) + '（今日）</div>';
+        barPct = 4;
+      }else{
+        daysHtml = '<div class="days d-' + st.level + '">' + st.days + '<small> 日前</small></div>';
+        lastHtml = '<div class="last">前回の掃除：' + formatShort(st.last) + '</div>';
+        barPct = Math.min(100, Math.max(4, Math.round(st.ratio * 100)));
+      }
+      var recordOpen = openPanel && openPanel.placeId === p.id && openPanel.kind === "record";
+      var editOpen = openPanel && openPanel.placeId === p.id && openPanel.kind === "edit";
+      return '' +
+      '<article class="place" data-id="' + esc(p.id) + '">' +
+        '<div class="top">' +
+          '<span class="name">' + esc(p.name) + '</span>' +
+          (p.example ? '<span class="badge">例</span>' : '') +
+          '<span class="status st-' + st.level + '">' + st.label + '</span>' +
+        '</div>' +
+        daysHtml +
+        lastHtml +
+        '<div class="bar" aria-hidden="true"><i class="b-' + st.level + '" style="width:' + barPct + '%"></i></div>' +
+        '<div class="interval">目安：' + (INTERVAL_LABELS[p.interval] || (p.interval + "日ごと")) + '</div>' +
+        '<button type="button" class="clean-btn" data-act="clean">掃除した</button>' +
+        '<div class="sub-actions">' +
+          '<button type="button" class="mini-btn" data-act="record-toggle">日付を指定して記録</button>' +
+          '<button type="button" class="mini-btn" data-act="edit-toggle">編集</button>' +
+          '<button type="button" class="mini-btn danger" data-act="delete">削除</button>' +
+        '</div>' +
+        '<div class="record-panel' + (recordOpen ? " open" : "") + '">' +
+          '<label>掃除した日<input type="date" class="rec-date" value="' + todayISO() + '" max="' + todayISO() + '"></label>' +
+          '<label>メモ（任意）<input type="text" class="rec-memo" placeholder="例：排水口も掃除" maxlength="80"></label>' +
+          '<div class="panel-actions">' +
+            '<button type="button" class="primary" data-act="record-save">この日付で記録</button>' +
+            '<button type="button" class="ghost" data-act="panel-close">閉じる</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="edit-panel' + (editOpen ? " open" : "") + '">' +
+          '<label>場所の名前<input type="text" class="edit-name" value="' + esc(p.name) + '" maxlength="40"></label>' +
+          '<label>掃除の目安<select class="edit-interval">' + intervalOptions(p.interval) + '</select></label>' +
+          '<div class="panel-actions">' +
+            '<button type="button" class="primary" data-act="edit-save">保存する</button>' +
+            '<button type="button" class="ghost" data-act="panel-close">閉じる</button>' +
+          '</div>' +
+        '</div>' +
+      '</article>';
+    }).join("");
+  }
+
+  function renderChips(){
+    chipsEl.innerHTML = PRESETS.map(function(preset){
+      var exists = places.some(function(p){ return p.name === preset.name; });
+      return '<button type="button" class="chip" data-preset="' + esc(preset.name) + '"' +
+        (exists ? " disabled" : "") + '>＋ ' + esc(preset.name) + (exists ? "（追加済み）" : "") + '</button>';
+    }).join("");
+  }
+
+  function renderHistory(){
+    var current = historyFilter;
+    var opts = '<option value="all">すべての場所</option>' + places.slice()
+      .sort(function(a,b){ return a.name.localeCompare(b.name,"ja"); })
+      .map(function(p){
+        return '<option value="' + esc(p.id) + '"' + (current===p.id?" selected":"") + '>' + esc(p.name) + '</option>';
+      }).join("");
+    historyFilterEl.innerHTML = opts;
+    if(current !== "all" && !places.some(function(p){ return p.id === current; })){
+      historyFilter = "all";
+      historyFilterEl.value = "all";
+    }
+    var rows = history.slice()
+      .filter(function(h){ return historyFilter === "all" || h.placeId === historyFilter; })
+      .sort(function(a,b){
+        if(a.date !== b.date) return a.date < b.date ? 1 : -1;
+        return 0;
+      });
+    historyEmptyEl.hidden = rows.length !== 0;
+    historyListEl.innerHTML = rows.map(function(h){
+      return '<li class="hist-item">' +
+        '<span class="hist-date">' + formatShort(h.date) + '</span>' +
+        '<span class="hist-place">' + esc(h.placeName) + '</span>' +
+        (h.memo ? '<span class="hist-memo">' + esc(h.memo) + '</span>' : '') +
+        '<button type="button" class="hist-del" data-hist-del="' + esc(h.id) + '">削除</button>' +
+      '</li>';
+    }).join("");
+  }
+
+  function render(){
+    renderSummary();
+    renderPlaces();
+    renderChips();
+    renderHistory();
+    deleteExamplesBtn.hidden = !places.some(function(p){ return p.example; });
+  }
+
+  /* ---------- 記録の追加 ---------- */
+  function addRecord(place, date, memo){
+    var rec = {id:uid(), placeId:place.id, placeName:place.name, date:date, memo:memo || ""};
+    history.push(rec);
+    save();
+    render();
+    showToast(place.name + "を " + formatShort(date) + " に掃除したことにしました", function(){
+      history = history.filter(function(h){ return h.id !== rec.id; });
+      save();
+      render();
+    });
+  }
+
+  /* ---------- 場所カードの操作 ---------- */
+  placesEl.addEventListener("click", function(e){
+    var btn = e.target.closest("[data-act]");
+    if(!btn) return;
+    var card = e.target.closest(".place");
+    var place = places.filter(function(p){ return p.id === card.dataset.id; })[0];
+    if(!place) return;
+    var act = btn.dataset.act;
+
+    if(act === "clean"){
+      openPanel = null;
+      addRecord(place, todayISO(), "");
+    }else if(act === "record-toggle"){
+      openPanel = (openPanel && openPanel.placeId === place.id && openPanel.kind === "record")
+        ? null : {placeId:place.id, kind:"record"};
+      renderPlaces();
+    }else if(act === "edit-toggle"){
+      openPanel = (openPanel && openPanel.placeId === place.id && openPanel.kind === "edit")
+        ? null : {placeId:place.id, kind:"edit"};
+      renderPlaces();
+    }else if(act === "panel-close"){
+      openPanel = null;
+      renderPlaces();
+    }else if(act === "record-save"){
+      var date = card.querySelector(".rec-date").value;
+      var memo = card.querySelector(".rec-memo").value.trim();
+      if(!date){
+        showToast("日付を選んでください");
+        return;
+      }
+      if(date > todayISO()){
+        showToast("未来の日付は記録できません");
+        return;
+      }
+      openPanel = null;
+      addRecord(place, date, memo);
+    }else if(act === "edit-save"){
+      var name = card.querySelector(".edit-name").value.trim();
+      var interval = Number(card.querySelector(".edit-interval").value);
+      if(!name){
+        showToast("場所の名前を入れてください");
+        return;
+      }
+      var dup = places.some(function(p){ return p.id !== place.id && p.name === name; });
+      if(dup){
+        showToast("同じ名前の場所がすでにあります");
+        return;
+      }
+      place.name = name;
+      place.interval = interval;
+      place.example = false;
+      history.forEach(function(h){ if(h.placeId === place.id) h.placeName = name; });
+      openPanel = null;
+      save();
+      render();
+      showToast("「" + name + "」を保存しました");
+    }else if(act === "delete"){
+      var count = history.filter(function(h){ return h.placeId === place.id; }).length;
+      confirmDialog(
+        "「" + place.name + "」を削除しますか？",
+        count > 0
+          ? "この場所の掃除の履歴 " + count + " 件も一緒に消えます。元には戻せません。"
+          : "この場所を一覧から消します。元には戻せません。",
+        "削除する", true,
+        function(){
+          places = places.filter(function(p){ return p.id !== place.id; });
+          history = history.filter(function(h){ return h.placeId !== place.id; });
+          if(openPanel && openPanel.placeId === place.id) openPanel = null;
+          save();
+          render();
+          showToast("「" + place.name + "」を削除しました");
+        }
+      );
+    }
+  });
+
+  /* ---------- 並び替え ---------- */
+  document.querySelectorAll(".sort-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      sortMode = btn.dataset.sort;
+      document.querySelectorAll(".sort-btn").forEach(function(b){
+        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+      });
+      renderPlaces();
+    });
+  });
+
+  /* ---------- 場所の追加 ---------- */
+  function addPlace(name, interval){
+    name = String(name || "").trim();
+    if(!name){
+      showToast("場所の名前を入れてください");
+      return false;
+    }
+    if(places.some(function(p){ return p.name === name; })){
+      showToast("「" + name + "」はすでにあります");
+      return false;
+    }
+    places.push({id:uid(), name:name, interval:Number(interval) || 7, example:false});
+    save();
+    render();
+    showToast("「" + name + "」を追加しました");
+    return true;
+  }
+  chipsEl.addEventListener("click", function(e){
+    var btn = e.target.closest("[data-preset]");
+    if(!btn || btn.disabled) return;
+    var preset = PRESETS.filter(function(p){ return p.name === btn.dataset.preset; })[0];
+    if(preset) addPlace(preset.name, preset.interval);
+  });
+  document.getElementById("addForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var nameInput = document.getElementById("newName");
+    var interval = document.getElementById("newInterval").value;
+    if(addPlace(nameInput.value, interval)) nameInput.value = "";
+  });
+  document.getElementById("addJump").addEventListener("click", function(){
+    document.getElementById("addSection").scrollIntoView({behavior:"smooth", block:"start"});
+    setTimeout(function(){ document.getElementById("newName").focus(); }, 400);
+  });
+
+  /* ---------- 履歴 ---------- */
+  historyFilterEl.addEventListener("change", function(){
+    historyFilter = historyFilterEl.value;
+    renderHistory();
+  });
+  historyListEl.addEventListener("click", function(e){
+    var btn = e.target.closest("[data-hist-del]");
+    if(!btn) return;
+    var rec = history.filter(function(h){ return h.id === btn.dataset.histDel; })[0];
+    if(!rec) return;
+    confirmDialog(
+      "この記録を削除しますか？",
+      formatJP(rec.date) + "　" + rec.placeName + (rec.memo ? "\nメモ：" + rec.memo : ""),
+      "削除する", true,
+      function(){
+        history = history.filter(function(h){ return h.id !== rec.id; });
+        save();
+        render();
+        showToast("記録を削除しました");
+      }
+    );
+  });
+
+  /* ---------- 例の削除 ---------- */
+  deleteExamplesBtn.addEventListener("click", function(){
+    var exIds = places.filter(function(p){ return p.example; }).map(function(p){ return p.id; });
+    confirmDialog(
+      "例をすべて削除しますか？",
+      "「例」と付いた場所 " + exIds.length + " 件と、その掃除の履歴が消えます。自分で追加・編集した場所は残ります。",
+      "削除する", true,
+      function(){
+        places = places.filter(function(p){ return !p.example; });
+        history = history.filter(function(h){ return exIds.indexOf(h.placeId) === -1; });
+        openPanel = null;
+        save();
+        render();
+        showToast("例を削除しました");
+      }
+    );
+  });
+
+  /* ---------- 書き出し・読み込み ---------- */
+  function download(filename, content, type){
+    var blob = new Blob([content], {type:type});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  }
+  function csvCell(v){
+    var s = String(v == null ? "" : v);
+    if(/[",\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+  document.getElementById("csvBtn").addEventListener("click", function(){
+    var lines = ["日付,場所,メモ"];
+    history.slice()
+      .sort(function(a,b){ return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); })
+      .forEach(function(h){
+        lines.push([h.date, h.placeName, h.memo].map(csvCell).join(","));
+      });
+    lines.push("");
+    lines.push("場所,目安（日）,前回掃除した日,今日までの日数");
+    sortedPlaces().forEach(function(p){
+      var st = placeState(p);
+      lines.push([p.name, p.interval, st.last || "", st.days === null ? "" : st.days].map(csvCell).join(","));
+    });
+    download("お掃除チェック表_" + todayISO() + ".csv", "﻿" + lines.join("\r\n"), "text/csv;charset=utf-8");
+    showToast("CSVを書き出しました");
+  });
+  document.getElementById("jsonExportBtn").addEventListener("click", function(){
+    var data = {app:"day08-osouji", version:1, exportedAt:todayISO(), places:places, history:history};
+    download("お掃除チェック表_バックアップ_" + todayISO() + ".json",
+      JSON.stringify(data, null, 2), "application/json;charset=utf-8");
+    showToast("JSONバックアップを書き出しました");
+  });
+  var jsonFile = document.getElementById("jsonFile");
+  document.getElementById("jsonImportBtn").addEventListener("click", function(){
+    jsonFile.value = "";
+    jsonFile.click();
+  });
+  jsonFile.addEventListener("change", function(){
+    var file = jsonFile.files && jsonFile.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      var data;
+      try{
+        data = JSON.parse(String(reader.result));
+      }catch(e){
+        showToast("このファイルは読み込めませんでした");
+        return;
+      }
+      if(!data || !Array.isArray(data.places) || !Array.isArray(data.history)){
+        showToast("お掃除チェック表のバックアップではないようです");
+        return;
+      }
+      var clean = sanitizeData(data.places, data.history);
+      var newPlaces = clean.places;
+      var newHistory = clean.history;
+      confirmDialog(
+        "バックアップを読み込みますか？",
+        "今の記録（場所 " + places.length + " 件・履歴 " + history.length + " 件）は、ファイルの内容（場所 " +
+          newPlaces.length + " 件・履歴 " + newHistory.length + " 件）に置き換わります。",
+        "置き換える", true,
+        function(){
+          places = newPlaces;
+          history = newHistory;
+          openPanel = null;
+          historyFilter = "all";
+          save();
+          render();
+          showToast("バックアップを読み込みました");
+        }
+      );
+    };
+    reader.readAsText(file);
+  });
+
+  load();
+  render();
+})();
+</script>
+</body>
+</html>
