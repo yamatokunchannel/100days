@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<script>try{if(localStorage.getItem("100days-consent")!=="yes"){location.replace("notice.html?from=index.html");}}catch(e){}</script>
+<script>try{if(location.protocol.indexOf("http")===0&&localStorage.getItem("100days-consent")!=="yes"){location.replace("notice.html?from=index.html");}}catch(e){}</script>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -33,7 +33,7 @@
   <p>毎日1つ、暮らしを便利にするアプリを作っています<br>Muse × HTML × JavaScript</p>
 </header>
 <main>
-<div style="text-align:center;padding:14px 16px 4px;"><a href="notice.html?from=index.html" style="display:inline-block;background:#c0392b;color:#fff;font-size:18px;font-weight:bold;text-decoration:none;border-radius:999px;padding:12px 26px;">⚠ ご利用前に必ずお読みください</a></div>
+<div style="text-align:center;padding:14px 16px 4px;"><a href="https://yamatokunchannel.github.io/100days/notice.html?from=index.html" style="display:inline-block;background:#c0392b;color:#fff;font-size:18px;font-weight:bold;text-decoration:none;border-radius:999px;padding:12px 26px;">⚠ ご利用前に必ずお読みください</a></div>
   <div class="note">どのアプリも無料で使えます。記録はお使いのスマホ・パソコンの中だけに保存され、ほかの人には見えません。</div>
   <a class="app" href="day01.html"><span class="day">Day 01</span><span class="name">今日のやることリスト</span><span class="desc">予定の登録と完了チェック</span></a>
   <a class="app" href="day02.html"><span class="day">Day 02</span><span class="name">買い物チェックリスト</span><span class="desc">買う物の登録と購入済み管理</span></a>

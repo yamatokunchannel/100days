@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<script>try{if(localStorage.getItem("100days-consent")!=="yes"){location.replace("notice.html?from=day09.html");}}catch(e){}</script>
+<script>try{if(location.protocol.indexOf("http")===0&&localStorage.getItem("100days-consent")!=="yes"){location.replace("notice.html?from=day09.html");}}catch(e){}</script>
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -135,7 +135,7 @@
 </head>
 <body>
 <main>
-  <a class="notice" href="notice.html?from=day09.html">⚠ ご利用前に必ずお読みください</a>
+  <a class="notice" href="https://yamatokunchannel.github.io/100days/notice.html?from=day09.html">⚠ ご利用前に必ずお読みください</a>
 
   <h1>📔 日記・ひとこと記録</h1>
   <p class="lead">今日のできごとを、ひとことでも長文でも。書いた内容は自動で保存されます。</p>
