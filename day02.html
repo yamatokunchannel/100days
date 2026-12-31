@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Day 02 買い物チェックリスト</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.75rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root{
+        --bg:#fdf3ec; --panel:#ffffff; --ink:#38221a; --sub:#7a5c50;
+        --line:#f0d9cc; --brand:#c2501e; --brand-dark:#9a3d13; --brand-soft:#fdeadd;
+        --accent:#0e7a5f; --accent-soft:#e2f2ec; --danger:#b3261e; --danger-soft:#fbeae8;
+        --done:#a68a7d; --shadow:0 2px 10px rgba(90,40,10,.09);
+        --radius:16px;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#1d1410; --panel:#2b1d16; --ink:#f7e9e0; --sub:#c9a893;
+          --line:#463127; --brand:#e87c45; --brand-dark:#c75f2c; --brand-soft:#40251a;
+          --accent:#2bb48f; --accent-soft:#17352c; --danger:#e5736a; --danger-soft:#3a201e;
+          --done:#9a7f70; --shadow:0 2px 10px rgba(0,0,0,.4);
+        }
+      }
+      *{box-sizing:border-box}
+      [hidden]{display:none !important}
+      html{-webkit-text-size-adjust:100%}
+      body{
+        margin:0; background:var(--bg); color:var(--ink);
+        font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic",Meiryo,sans-serif;
+        font-size:18px; line-height:1.6;
+      }
+      .wrap{max-width:880px;margin:0 auto;padding:20px 16px 48px}
+
+      header.hero{
+        background:var(--brand-dark); color:#fff; border-radius:20px;
+        padding:26px 28px 22px; box-shadow:var(--shadow);
+      }
+      .day-tag{
+        display:inline-block; background:rgba(255,255,255,.18); color:#fff;
+        font-size:15px; font-weight:700; letter-spacing:.08em;
+        padding:3px 14px; border-radius:999px; margin-bottom:10px;
+      }
+      h1{margin:0;font-size:clamp(30px,6vw,42px);line-height:1.25;font-weight:800}
+      .hero-sub{margin:8px 0 0;font-size:18px;font-weight:700;opacity:.95}
+      .progress-area{margin-top:18px}
+      .progress-text{font-size:18px;font-weight:700;margin-bottom:8px}
+      .progress-bar{height:16px;background:rgba(255,255,255,.28);border-radius:999px;overflow:hidden}
+      .progress-fill{height:100%;width:0%;background:#ffd166;border-radius:999px;transition:width .35s ease}
+      .hero-total{margin-top:12px;font-size:17px;font-weight:700}
+      @media (prefers-reduced-motion: reduce){ .progress-fill{transition:none} }
+
+      .btn{
+        font:inherit;font-weight:700;border:2px solid var(--line);background:var(--panel);
+        color:var(--ink);border-radius:12px;padding:10px 18px;cursor:pointer;font-size:17px;
+      }
+      .btn:active{transform:translateY(1px)}
+      .btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+      .btn-primary{background:var(--brand);border-color:var(--brand);color:#fff;font-size:20px;padding:12px 28px}
+      .btn-primary:hover{background:var(--brand-dark)}
+      .btn-danger{color:var(--danger);border-color:var(--danger);background:var(--panel)}
+      .btn-ghost-danger{color:var(--danger);border-color:transparent;background:transparent}
+
+      section.card{
+        background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+        box-shadow:var(--shadow);padding:22px;margin-top:20px;
+      }
+      section.card h2{margin:0 0 14px;font-size:23px}
+      .form-grid{display:grid;grid-template-columns:1fr 150px 170px;gap:14px}
+      .field label{display:block;font-weight:700;font-size:16px;margin-bottom:6px}
+      .field input,.field select{
+        width:100%;font:inherit;font-size:19px;color:var(--ink);
+        background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:11px 14px;
+      }
+      .form-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px;align-items:center}
+      .quick{margin-top:18px;border-top:1px dashed var(--line);padding-top:14px}
+      .quick p{margin:0 0 10px;font-size:15px;color:var(--sub);font-weight:700}
+      .quick-chips{display:flex;flex-wrap:wrap;gap:10px}
+      .chip{
+        font:inherit;font-size:16px;font-weight:700;cursor:pointer;min-height:44px;
+        background:var(--brand-soft);color:var(--brand-dark);border:2px solid transparent;
+        border-radius:999px;padding:8px 16px;
+      }
+      @media (prefers-color-scheme: dark){ .chip{color:var(--brand)} }
+      .chip:hover{border-color:var(--brand)}
+
+      .filter-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+      .filter-btn{
+        font:inherit;font-size:17px;font-weight:700;cursor:pointer;min-height:44px;
+        border:2px solid var(--line);background:var(--panel);color:var(--sub);
+        border-radius:999px;padding:8px 20px;
+      }
+      .filter-btn[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+      .count-line{margin-left:auto;font-size:16px;color:var(--sub);font-weight:700}
+
+      ul.item-list{list-style:none;margin:10px 0 0;padding:0}
+      li.item{
+        display:flex;align-items:flex-start;gap:14px;
+        padding:16px 6px;border-bottom:1px solid var(--line);
+      }
+      li.item:last-child{border-bottom:none}
+      .check-wrap{padding-top:1px}
+      input[type="checkbox"].big-check{
+        appearance:none;-webkit-appearance:none;width:40px;height:40px;margin:0;cursor:pointer;
+        border:3px solid var(--brand);border-radius:11px;background:var(--panel);
+        display:grid;place-content:center;flex:none;
+      }
+      input[type="checkbox"].big-check:checked{background:var(--accent);border-color:var(--accent)}
+      input[type="checkbox"].big-check:checked::after{
+        content:"";width:20px;height:11px;border-left:5px solid #fff;border-bottom:5px solid #fff;
+        transform:rotate(-45deg) translate(1px,-2px);
+      }
+      input[type="checkbox"].big-check:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+      .item-main{flex:1;min-width:0}
+      .item-title{font-size:22px;font-weight:700;line-height:1.45;word-break:break-word}
+      .item-qty{font-size:18px;color:var(--sub);font-weight:700;margin-left:8px;white-space:nowrap}
+      li.item.bought .item-title{color:var(--done);text-decoration:line-through;text-decoration-thickness:2px}
+      li.item.bought .item-qty{color:var(--done)}
+      .item-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;align-items:center}
+      .badge{font-size:14px;font-weight:700;border-radius:999px;padding:2px 12px}
+      .badge-cat{background:var(--brand-soft);color:var(--brand-dark)}
+      @media (prefers-color-scheme: dark){ .badge-cat{color:var(--brand)} }
+      .badge-store{background:var(--accent-soft);color:var(--accent)}
+      .badge-price{background:var(--brand-soft);color:var(--brand-dark)}
+      @media (prefers-color-scheme: dark){ .badge-price{color:var(--brand)} }
+      .badge-bought{background:var(--accent-soft);color:var(--accent)}
+      .item-note{font-size:16px;color:var(--sub);margin-top:4px;word-break:break-word}
+      .item-actions{display:flex;gap:6px;flex:none}
+      .icon-btn{
+        font:inherit;font-size:15px;font-weight:700;cursor:pointer;min-height:44px;
+        border:2px solid var(--line);background:var(--panel);color:var(--ink);
+        border-radius:10px;padding:7px 12px;
+      }
+      .icon-btn.del{color:var(--danger)}
+      .empty{text-align:center;color:var(--sub);padding:36px 10px;font-size:19px;font-weight:700}
+      .empty .sub{font-size:16px;font-weight:400;margin-top:6px}
+      .totals{
+        display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:16px;padding-top:16px;
+        border-top:1px dashed var(--line);font-size:17px;font-weight:700;
+      }
+      .totals .num{color:var(--brand-dark);font-size:20px}
+      @media (prefers-color-scheme: dark){ .totals .num{color:var(--brand)} }
+
+      .data-grid{display:flex;flex-wrap:wrap;gap:12px}
+      .data-note{font-size:15px;color:var(--sub);margin:14px 0 0}
+      footer{margin-top:28px;text-align:center;color:var(--sub);font-size:15px}
+
+      .modal-backdrop{
+        position:fixed;inset:0;background:rgba(40,18,8,.55);
+        display:none;align-items:center;justify-content:center;padding:20px;z-index:50;
+      }
+      .modal-backdrop.open{display:flex}
+      .modal{
+        background:var(--panel);color:var(--ink);border-radius:18px;max-width:440px;width:100%;
+        padding:26px;box-shadow:0 12px 40px rgba(0,0,0,.3);
+      }
+      .modal h3{margin:0 0 10px;font-size:22px}
+      .modal p{margin:0 0 20px;font-size:17px}
+      .modal-actions{display:flex;gap:12px;flex-wrap:wrap}
+      .modal-actions .btn{flex:1}
+      .toast{
+        position:fixed;left:50%;bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+        transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;
+        background:var(--ink);color:var(--bg);font-weight:700;font-size:17px;
+        padding:13px 24px;border-radius:999px;z-index:60;transition:opacity .25s,transform .25s;
+        max-width:calc(100vw - 32px);text-align:center;
+      }
+      .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+      @media (prefers-reduced-motion: reduce){ .toast{transition:none} }
+
+      @media (max-width:640px){
+        body{font-size:17px}
+        .wrap{padding:14px 12px 40px}
+        header.hero{padding:22px 20px 18px}
+        section.card{padding:18px 16px}
+        .form-grid{grid-template-columns:1fr 1fr}
+        .field-wide{grid-column:1 / -1}
+        .btn-primary{width:100%}
+        .form-actions .btn{flex:1}
+        li.item{gap:10px}
+        .item-title{font-size:21px}
+        .item-actions{flex-direction:column}
+        .count-line{margin-left:0;width:100%}
+        .data-grid .btn{flex:1 1 44%}
+      }
+      @media print{
+        .quick,.form-actions,.filter-row,.item-actions,#add-card,#data-card,footer,.toast{display:none !important}
+        body{background:#fff}
+        section.card,header.hero{box-shadow:none}
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="hero">
+        <span class="day-tag">100日アプリ開発チャレンジ ｜ Day 02</span>
+        <h1>買い物チェックリスト</h1>
+        <p class="hero-sub">買うものを登録して、買ったら大きなチェックを付けましょう。</p>
+        <div class="progress-area">
+          <div class="progress-text" id="progressText">まだ商品が登録されていません</div>
+          <div class="progress-bar" role="progressbar" aria-label="購入の進み具合" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <div class="hero-total" id="heroTotal" hidden></div>
+        </div>
+      </header>
+
+      <section class="card" id="add-card" aria-labelledby="addHeading">
+        <h2 id="addHeading">買うものを追加</h2>
+        <form id="itemForm">
+          <div class="form-grid">
+            <div class="field field-wide">
+              <label for="nameInput">商品名</label>
+              <input type="text" id="nameInput" placeholder="例：牛乳" maxlength="120" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="qtyInput">数量（任意）</label>
+              <input type="text" id="qtyInput" placeholder="例：2個" maxlength="30" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="categoryInput">種類</label>
+              <select id="categoryInput">
+                <option value="食品">食品</option>
+                <option value="日用品">日用品</option>
+                <option value="やまとくん用品">やまとくん用品</option>
+                <option value="車・旅用品">車・旅用品</option>
+                <option value="その他">その他</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="storeInput">お店（任意）</label>
+              <input type="text" id="storeInput" placeholder="例：スーパー" maxlength="60" autocomplete="off" list="storeList" />
+              <datalist id="storeList">
+                <option value="スーパー"></option>
+                <option value="ドラッグストア"></option>
+                <option value="Costco"></option>
+                <option value="ホームセンター"></option>
+                <option value="100円ショップ"></option>
+                <option value="ペットショップ"></option>
+              </datalist>
+            </div>
+            <div class="field">
+              <label for="priceInput">金額の目安・円（任意）</label>
+              <input type="number" id="priceInput" placeholder="例：198" min="0" max="9999999" step="1" inputmode="numeric" />
+            </div>
+            <div class="field field-wide" style="grid-column:1 / -1">
+              <label for="noteInput">メモ（任意）</label>
+              <input type="text" id="noteInput" placeholder="例：低脂肪のもの" maxlength="200" autocomplete="off" />
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="submitBtn">＋ 追加する</button>
+            <button type="button" class="btn" id="cancelEditBtn" hidden>編集をやめる</button>
+          </div>
+        </form>
+        <div class="quick">
+          <p>よく買うものは、タップですぐ追加できます</p>
+          <div class="quick-chips" id="quickChips"></div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="listHeading">
+        <h2 id="listHeading">買い物リスト</h2>
+        <div class="filter-row" role="group" aria-label="表示の切り替え">
+          <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">すべて</button>
+          <button type="button" class="filter-btn" data-filter="todo" aria-pressed="false">まだ買ってない</button>
+          <button type="button" class="filter-btn" data-filter="bought" aria-pressed="false">購入済み</button>
+          <span class="count-line" id="countLine"></span>
+        </div>
+        <ul class="item-list" id="itemList"></ul>
+        <div class="empty" id="emptyState" hidden>
+          <div id="emptyTitle">買い物リストはまだ空です</div>
+          <div class="sub">上の欄に商品名を入れて「追加する」を押してください。</div>
+        </div>
+        <div class="totals" id="totals" hidden>
+          <span>まだ買ってない分：<span class="num" id="todoTotal"></span></span>
+          <span>購入済みの分：<span class="num" id="boughtTotal"></span></span>
+        </div>
+        <div class="form-actions" id="clearArea" hidden>
+          <button type="button" class="btn btn-ghost-danger" id="clearBoughtBtn">購入済みをまとめて消す</button>
+        </div>
+      </section>
+
+      <section class="card" id="data-card" aria-labelledby="dataHeading">
+        <h2 id="dataHeading">データの保存とバックアップ</h2>
+        <div class="data-grid">
+          <button type="button" class="btn" id="csvBtn">CSVで書き出す</button>
+          <button type="button" class="btn" id="jsonBtn">JSONバックアップ</button>
+          <button type="button" class="btn" id="importBtn">JSONから復元</button>
+          <input type="file" id="importFile" accept=".json,application/json" hidden />
+        </div>
+        <p class="data-note">
+          リストはこの端末のブラウザ内（LocalStorage）に自動で保存されます。
+          スマホとパソコンでは共有されないため、大事なリストはときどきJSONバックアップを取ってください。
+        </p>
+      </section>
+
+      <footer>100日アプリ開発チャレンジ Day 02 ｜ Muse × HTML × JavaScript</footer>
+    </div>
+
+    <div class="modal-backdrop" id="modalBackdrop">
+      <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalBody">
+        <h3 id="modalTitle">確認</h3>
+        <p id="modalBody"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn" id="modalCancel">やめる</button>
+          <button type="button" class="btn btn-danger" id="modalOk">実行する</button>
+        </div>
+      </div>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      (function () {
+        "use strict";
+        var STORAGE_KEY = "day02_shopping_v1";
+        var CATEGORIES = ["食品", "日用品", "やまとくん用品", "車・旅用品", "その他"];
+        var QUICK_ITEMS = [
+          { name: "牛乳", category: "食品" },
+          { name: "卵", category: "食品" },
+          { name: "パン", category: "食品" },
+          { name: "トイレットペーパー", category: "日用品" },
+          { name: "ゴミ袋", category: "日用品" },
+          { name: "洗剤", category: "日用品" },
+          { name: "やまとくんのフード", category: "やまとくん用品" },
+          { name: "ペットシーツ", category: "やまとくん用品" }
+        ];
+
+        var items = loadItems();
+        var filter = "all";
+        var editingId = null;
+        var modalAction = null;
+        var toastTimer = null;
+
+        var el = {};
+        ["progressText","progressBar","progressFill","heroTotal","itemForm","nameInput","qtyInput",
+         "categoryInput","storeInput","priceInput","noteInput","submitBtn","cancelEditBtn","quickChips",
+         "itemList","emptyState","emptyTitle","countLine","totals","todoTotal","boughtTotal",
+         "clearArea","clearBoughtBtn","csvBtn","jsonBtn","importBtn","importFile",
+         "modalBackdrop","modalTitle","modalBody","modalCancel","modalOk","toast","addHeading"]
+          .forEach(function (id) { el[id] = document.getElementById(id); });
+
+        function pad(n) { return (n < 10 ? "0" : "") + n; }
+        function todayStr() {
+          var d = new Date();
+          return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+        }
+        function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+        function yen(n) { return "約 " + n.toLocaleString("ja-JP") + " 円"; }
+
+        function normalize(raw) {
+          if (!raw || typeof raw.name !== "string" || !raw.name.trim()) return null;
+          var price = Number(raw.price);
+          return {
+            id: raw.id || uid(),
+            name: raw.name,
+            qty: typeof raw.qty === "string" ? raw.qty : "",
+            category: CATEGORIES.indexOf(raw.category) >= 0 ? raw.category : "その他",
+            store: typeof raw.store === "string" ? raw.store : "",
+            price: isFinite(price) && price > 0 ? Math.round(price) : null,
+            note: typeof raw.note === "string" ? raw.note : "",
+            bought: !!raw.bought,
+            createdAt: raw.createdAt || Date.now(),
+            boughtAt: raw.boughtAt || null
+          };
+        }
+        function loadItems() {
+          try {
+            var raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return [];
+            var data = JSON.parse(raw);
+            if (!Array.isArray(data)) return [];
+            return data.map(normalize).filter(Boolean);
+          } catch (e) { return []; }
+        }
+        function saveItems() {
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); }
+          catch (e) { showToast("保存できませんでした。ブラウザの設定をご確認ください。"); }
+        }
+
+        function sortedItems() {
+          return items.slice().sort(function (a, b) {
+            if (a.bought !== b.bought) return a.bought ? 1 : -1;
+            var ca = CATEGORIES.indexOf(a.category), cb = CATEGORIES.indexOf(b.category);
+            if (ca !== cb) return ca - cb;
+            return (a.createdAt || 0) - (b.createdAt || 0);
+          });
+        }
+        function sumPrice(list) {
+          return list.reduce(function (s, t) { return s + (t.price || 0); }, 0);
+        }
+        function hasPrice(list) {
+          return list.some(function (t) { return t.price != null; });
+        }
+
+        function render() {
+          var bought = items.filter(function (t) { return t.bought; });
+          var todo = items.filter(function (t) { return !t.bought; });
+          var pct = items.length ? Math.round(bought.length / items.length * 100) : 0;
+          el.progressFill.style.width = pct + "%";
+          el.progressBar.setAttribute("aria-valuenow", String(pct));
+          if (!items.length) el.progressText.textContent = "まだ商品が登録されていません";
+          else if (!todo.length) el.progressText.textContent = "全部買いました！お買い物完了です（" + bought.length + " / " + items.length + "）";
+          else el.progressText.textContent = items.length + "件中 " + bought.length + "件 購入済み（あと" + todo.length + "件）";
+
+          if (items.length && hasPrice(todo)) {
+            el.heroTotal.hidden = false;
+            el.heroTotal.textContent = "まだ買ってない分の金額の目安：" + yen(sumPrice(todo));
+          } else {
+            el.heroTotal.hidden = true;
+          }
+
+          el.countLine.textContent = items.length
+            ? ("全" + items.length + "件 ・ 購入済み " + bought.length + "件")
+            : "";
+
+          var visible = sortedItems().filter(function (t) {
+            return filter === "all" || (filter === "bought" ? t.bought : !t.bought);
+          });
+          el.itemList.innerHTML = "";
+          visible.forEach(function (t) { el.itemList.appendChild(itemRow(t)); });
+
+          var showEmpty = visible.length === 0;
+          el.emptyState.hidden = !showEmpty;
+          if (showEmpty) {
+            el.emptyTitle.textContent = items.length === 0
+              ? "買い物リストはまだ空です"
+              : (filter === "bought" ? "購入済みの商品はまだありません" : "残っている商品はありません。全部買いました！");
+          }
+
+          if (items.length && (hasPrice(todo) || hasPrice(bought))) {
+            el.totals.hidden = false;
+            el.todoTotal.textContent = hasPrice(todo) ? yen(sumPrice(todo)) : "—";
+            el.boughtTotal.textContent = hasPrice(bought) ? yen(sumPrice(bought)) : "—";
+          } else {
+            el.totals.hidden = true;
+          }
+          el.clearArea.hidden = bought.length === 0;
+        }
+
+        function badge(cls, text) {
+          var s = document.createElement("span");
+          s.className = "badge " + cls;
+          s.textContent = text;
+          return s;
+        }
+
+        function itemRow(t) {
+          var li = document.createElement("li");
+          li.className = "item" + (t.bought ? " bought" : "");
+
+          var checkWrap = document.createElement("div");
+          checkWrap.className = "check-wrap";
+          var check = document.createElement("input");
+          check.type = "checkbox";
+          check.className = "big-check";
+          check.checked = !!t.bought;
+          check.setAttribute("aria-label", "「" + t.name + "」を" + (t.bought ? "まだ買ってないに戻す" : "購入済みにする"));
+          check.addEventListener("change", function () {
+            t.bought = check.checked;
+            t.boughtAt = t.bought ? new Date().toISOString() : null;
+            saveItems(); render();
+            if (t.bought) showToast("「" + t.name + "」を買いました");
+          });
+          checkWrap.appendChild(check);
+          li.appendChild(checkWrap);
+
+          var main = document.createElement("div");
+          main.className = "item-main";
+          var title = document.createElement("div");
+          title.className = "item-title";
+          title.textContent = t.name;
+          if (t.qty) {
+            var qty = document.createElement("span");
+            qty.className = "item-qty";
+            qty.textContent = "× " + t.qty;
+            title.appendChild(qty);
+          }
+          main.appendChild(title);
+
+          var meta = document.createElement("div");
+          meta.className = "item-meta";
+          meta.appendChild(badge("badge-cat", t.category));
+          if (t.store) meta.appendChild(badge("badge-store", t.store));
+          if (t.price != null) meta.appendChild(badge("badge-price", yen(t.price)));
+          if (t.bought) meta.appendChild(badge("badge-bought", "✓ 購入済み"));
+          main.appendChild(meta);
+
+          if (t.note) {
+            var note = document.createElement("div");
+            note.className = "item-note";
+            note.textContent = t.note;
+            main.appendChild(note);
+          }
+          li.appendChild(main);
+
+          var actions = document.createElement("div");
+          actions.className = "item-actions";
+          var editBtn = document.createElement("button");
+          editBtn.type = "button"; editBtn.className = "icon-btn"; editBtn.textContent = "編集";
+          editBtn.setAttribute("aria-label", "「" + t.name + "」を編集");
+          editBtn.addEventListener("click", function () { startEdit(t); });
+          var delBtn = document.createElement("button");
+          delBtn.type = "button"; delBtn.className = "icon-btn del"; delBtn.textContent = "削除";
+          delBtn.setAttribute("aria-label", "「" + t.name + "」を削除");
+          delBtn.addEventListener("click", function () {
+            confirmAction("商品を消しますか？", "「" + t.name + "」をリストから削除します。元に戻せません。", "削除する", function () {
+              items = items.filter(function (x) { return x.id !== t.id; });
+              if (editingId === t.id) cancelEdit();
+              saveItems(); render(); showToast("削除しました");
+            });
+          });
+          actions.appendChild(editBtn);
+          actions.appendChild(delBtn);
+          li.appendChild(actions);
+          return li;
+        }
+
+        function addItem(data) {
+          items.push(normalize({
+            id: uid(), name: data.name, qty: data.qty, category: data.category,
+            store: data.store, price: data.price, note: data.note,
+            bought: false, createdAt: Date.now(), boughtAt: null
+          }));
+          saveItems(); render();
+        }
+
+        function startEdit(t) {
+          editingId = t.id;
+          el.nameInput.value = t.name;
+          el.qtyInput.value = t.qty || "";
+          el.categoryInput.value = t.category;
+          el.storeInput.value = t.store || "";
+          el.priceInput.value = t.price != null ? String(t.price) : "";
+          el.noteInput.value = t.note || "";
+          el.submitBtn.textContent = "更新する";
+          el.cancelEditBtn.hidden = false;
+          el.addHeading.textContent = "商品を編集";
+          el.nameInput.focus();
+          el.nameInput.scrollIntoView({ block: "center" });
+        }
+        function cancelEdit() {
+          editingId = null;
+          el.itemForm.reset();
+          el.submitBtn.textContent = "＋ 追加する";
+          el.cancelEditBtn.hidden = true;
+          el.addHeading.textContent = "買うものを追加";
+        }
+
+        el.itemForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var name = el.nameInput.value.trim();
+          if (!name) { showToast("商品名を入力してください"); el.nameInput.focus(); return; }
+          var priceRaw = el.priceInput.value.trim();
+          var price = priceRaw === "" ? null : Number(priceRaw);
+          if (price !== null && (!isFinite(price) || price < 0)) {
+            showToast("金額は0以上の数字で入力してください");
+            el.priceInput.focus();
+            return;
+          }
+          var data = {
+            name: name,
+            qty: el.qtyInput.value.trim(),
+            category: el.categoryInput.value,
+            store: el.storeInput.value.trim(),
+            price: price,
+            note: el.noteInput.value.trim()
+          };
+          if (editingId) {
+            var t = items.filter(function (x) { return x.id === editingId; })[0];
+            if (t) {
+              t.name = data.name; t.qty = data.qty; t.category = data.category;
+              t.store = data.store; t.price = data.price; t.note = data.note;
+              saveItems();
+            }
+            cancelEdit(); render(); showToast("更新しました");
+          } else {
+            addItem(data);
+            var keepStore = data.store, keepCategory = data.category;
+            el.itemForm.reset();
+            el.storeInput.value = keepStore;
+            el.categoryInput.value = keepCategory;
+            el.nameInput.focus();
+            showToast("「" + name + "」を追加しました");
+          }
+        });
+        el.cancelEditBtn.addEventListener("click", cancelEdit);
+
+        QUICK_ITEMS.forEach(function (q) {
+          var chip = document.createElement("button");
+          chip.type = "button"; chip.className = "chip"; chip.textContent = "＋ " + q.name;
+          chip.addEventListener("click", function () {
+            addItem({ name: q.name, qty: "", category: q.category, store: "", price: null, note: "" });
+            showToast("「" + q.name + "」を追加しました");
+          });
+          el.quickChips.appendChild(chip);
+        });
+
+        document.querySelectorAll(".filter-btn").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            filter = btn.getAttribute("data-filter");
+            document.querySelectorAll(".filter-btn").forEach(function (b) {
+              b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+            });
+            render();
+          });
+        });
+
+        el.clearBoughtBtn.addEventListener("click", function () {
+          var n = items.filter(function (t) { return t.bought; }).length;
+          confirmAction("購入済みを消しますか？",
+            "購入済みの商品 " + n + "件をリストから削除します。元に戻せません。",
+            "まとめて消す", function () {
+              items = items.filter(function (t) { return !t.bought; });
+              saveItems(); render(); showToast("購入済みを消しました");
+            });
+        });
+
+        function confirmAction(title, body, okLabel, action) {
+          el.modalTitle.textContent = title;
+          el.modalBody.textContent = body;
+          el.modalOk.textContent = okLabel;
+          modalAction = action;
+          el.modalBackdrop.classList.add("open");
+          el.modalCancel.focus();
+        }
+        function closeModal() { el.modalBackdrop.classList.remove("open"); modalAction = null; }
+        el.modalCancel.addEventListener("click", closeModal);
+        el.modalOk.addEventListener("click", function () { var a = modalAction; closeModal(); if (a) a(); });
+        el.modalBackdrop.addEventListener("click", function (e) { if (e.target === el.modalBackdrop) closeModal(); });
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape" && el.modalBackdrop.classList.contains("open")) closeModal();
+        });
+
+        function showToast(msg) {
+          el.toast.textContent = msg;
+          el.toast.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { el.toast.classList.remove("show"); }, 2400);
+        }
+
+        function download(filename, content, type) {
+          var blob = new Blob([content], { type: type });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url; a.download = filename;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        }
+        function csvCell(v) {
+          var s = String(v == null ? "" : v);
+          return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+        }
+        el.csvBtn.addEventListener("click", function () {
+          if (!items.length) { showToast("書き出す商品がまだありません"); return; }
+          var rows = [["商品名", "数量", "種類", "お店", "金額の目安（円）", "状態", "メモ"]];
+          sortedItems().forEach(function (t) {
+            rows.push([t.name, t.qty || "", t.category, t.store || "",
+              t.price != null ? t.price : "",
+              t.bought ? "購入済み" : "まだ買ってない", t.note || ""]);
+          });
+          var csv = "﻿" + rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n");
+          download("買い物チェックリスト_" + todayStr() + ".csv", csv, "text/csv;charset=utf-8");
+          showToast("CSVを書き出しました");
+        });
+        el.jsonBtn.addEventListener("click", function () {
+          var payload = {
+            app: "day02-shopping", version: 1,
+            exportedAt: new Date().toISOString(), items: items
+          };
+          download("買い物チェックリスト_バックアップ_" + todayStr() + ".json",
+            JSON.stringify(payload, null, 2), "application/json");
+          showToast("JSONバックアップを保存しました");
+        });
+        el.importBtn.addEventListener("click", function () { el.importFile.click(); });
+        el.importFile.addEventListener("change", function () {
+          var file = el.importFile.files[0];
+          el.importFile.value = "";
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function () {
+            try {
+              var data = JSON.parse(String(reader.result));
+              var imported = Array.isArray(data) ? data : data.items;
+              if (!Array.isArray(imported)) throw new Error("bad format");
+              imported = imported.map(normalize).filter(Boolean);
+              confirmAction("バックアップから復元しますか？",
+                "いまのリスト " + items.length + "件を、ファイルの " + imported.length + "件に置き換えます。",
+                "復元する", function () {
+                  items = imported; cancelEdit(); saveItems(); render();
+                  showToast(imported.length + "件を復元しました");
+                });
+            } catch (e) {
+              showToast("読み込めませんでした。JSONファイルをご確認ください。");
+            }
+          };
+          reader.readAsText(file);
+        });
+
+        render();
+      })();
+    </script>
+  </body>
+</html>

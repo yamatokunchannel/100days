@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Day 05 ゴミ出しカレンダー</title>
+<style>
+  :root{
+    --bg:#eef4f1;
+    --card:#ffffff;
+    --ink:#17302a;
+    --sub:#5a6f68;
+    --line:#d5e2dc;
+    --green:#0e7a5f;
+    --green-dark:#0a5c47;
+    --green-soft:#e2f2ec;
+    --orange:#e86a17;
+    --orange-soft:#fdeee2;
+    --danger:#c0392b;
+    --sun:#c0392b;
+    --sat:#1d5fb8;
+    --input-bg:#fbfdfc;
+    --shadow:0 2px 10px rgba(23,48,42,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#101a17;
+      --card:#1a2622;
+      --ink:#eef6f2;
+      --sub:#a7bcb3;
+      --line:#2e4039;
+      --green:#2fbf97;
+      --green-dark:#25a37f;
+      --green-soft:#17352c;
+      --orange:#ff9a4d;
+      --orange-soft:#3a2717;
+      --danger:#ff8a7a;
+      --sun:#ff8a7a;
+      --sat:#7db3f5;
+      --input-bg:#141f1b;
+      --shadow:0 2px 10px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic",Meiryo,sans-serif;
+    font-size:18px;
+    line-height:1.6;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .wrap{max-width:1020px;margin:0 auto;padding:20px 16px 48px}
+  header{margin:6px 2px 18px}
+  .day-badge{
+    display:inline-block;background:var(--green);color:#fff;font-weight:700;
+    font-size:15px;letter-spacing:.04em;padding:4px 14px;border-radius:999px;
+  }
+  @media (prefers-color-scheme: dark){ .day-badge{color:#0b1713} }
+  h1{font-size:34px;line-height:1.25;margin:10px 0 4px}
+  .lead{color:var(--sub);margin:0;font-size:17px}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:20px;box-shadow:var(--shadow);margin-top:16px;
+  }
+  .card h2{font-size:20px;margin:0 0 6px}
+  .card .sub-note{color:var(--sub);font-size:15px;margin:0 0 14px}
+
+  /* today hero */
+  .today-card{background:var(--green-soft);border:2px solid var(--green);margin-top:0}
+  .today-date{font-weight:700;color:var(--green-dark);font-size:19px;margin:0}
+  @media (prefers-color-scheme: dark){ .today-date{color:var(--green)} }
+  .today-label{font-size:16px;font-weight:700;color:var(--sub);margin:14px 0 0}
+  .today-types{margin:2px 0 0;padding:0;list-style:none}
+  .today-types li{
+    font-size:40px;font-weight:800;line-height:1.35;overflow-wrap:anywhere;
+    display:flex;align-items:center;gap:12px;
+  }
+  .today-types li::before{
+    content:"";flex:none;width:16px;height:16px;border-radius:50%;background:var(--orange);
+  }
+  .today-none{font-size:30px;font-weight:800;line-height:1.4;margin:4px 0 0}
+  .example-tag{
+    display:inline-block;background:var(--orange-soft);color:var(--orange);
+    border:1px solid var(--orange);font-weight:700;font-size:14px;
+    padding:2px 12px;border-radius:999px;margin-left:8px;vertical-align:middle;
+  }
+  .done-btn{
+    font:inherit;font-size:22px;font-weight:800;cursor:pointer;width:100%;
+    min-height:68px;margin-top:20px;border-radius:14px;padding:14px 18px;
+    background:var(--green);color:#fff;border:2px solid var(--green);
+  }
+  @media (prefers-color-scheme: dark){ .done-btn{color:#0b1713} }
+  .done-btn:active{background:var(--green-dark)}
+  .done-btn.is-done{background:var(--card);color:var(--green-dark)}
+  @media (prefers-color-scheme: dark){ .done-btn.is-done{color:var(--green)} }
+  .done-note{color:var(--sub);font-size:15px;margin:10px 0 0;text-align:center}
+
+  /* tomorrow / next */
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .duo .card{margin-top:16px}
+  @media (max-width:640px){ .duo{grid-template-columns:1fr} .today-types li{font-size:34px} h1{font-size:30px} }
+  .mini-label{font-weight:700;color:var(--sub);font-size:16px;margin:0}
+  .mini-date{font-weight:700;font-size:18px;margin:2px 0 6px}
+  .mini-types{font-size:26px;font-weight:800;line-height:1.4;margin:0;overflow-wrap:anywhere}
+  .mini-none{font-size:20px;font-weight:700;color:var(--sub);margin:0}
+
+  /* week list */
+  .week-row{
+    display:flex;align-items:center;gap:14px;padding:12px 10px;
+    border-bottom:1px solid var(--line);border-radius:10px;
+  }
+  .week-row:last-child{border-bottom:none}
+  .week-row.is-today{background:var(--orange-soft);outline:2px solid var(--orange)}
+  .week-day{
+    flex:none;width:52px;height:52px;border-radius:50%;display:flex;
+    align-items:center;justify-content:center;font-size:22px;font-weight:800;
+    background:var(--green-soft);color:var(--green-dark);
+  }
+  @media (prefers-color-scheme: dark){ .week-day{color:var(--green)} }
+  .week-day.sun{color:var(--sun)}
+  .week-day.sat{color:var(--sat)}
+  .week-main{flex:1;min-width:0}
+  .week-types{font-size:20px;font-weight:700;overflow-wrap:anywhere}
+  .week-none{color:var(--sub);font-size:17px}
+  .today-mark{color:var(--orange);font-weight:800;font-size:15px}
+  .edit-btn{
+    font:inherit;font-size:16px;font-weight:700;cursor:pointer;flex:none;
+    min-height:48px;padding:8px 18px;border-radius:10px;
+    border:2px solid var(--green);background:transparent;color:var(--green-dark);
+  }
+  @media (prefers-color-scheme: dark){ .edit-btn{color:var(--green)} }
+
+  /* editor */
+  .day-picker{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+  .day-picker button{
+    font:inherit;font-size:20px;font-weight:800;cursor:pointer;min-height:58px;
+    border-radius:12px;background:var(--input-bg);color:var(--ink);
+    border:2px solid var(--line);padding:8px 2px;
+  }
+  .day-picker button.sun{color:var(--sun)}
+  .day-picker button.sat{color:var(--sat)}
+  .day-picker button[aria-pressed="true"]{
+    background:var(--green);border-color:var(--green);color:#fff;
+  }
+  @media (prefers-color-scheme: dark){
+    .day-picker button[aria-pressed="true"]{color:#0b1713}
+  }
+  .field-label{display:block;font-weight:700;margin:20px 0 8px}
+  .preset{display:flex;flex-wrap:wrap;gap:8px}
+  .preset button{
+    font:inherit;font-size:17px;font-weight:700;cursor:pointer;min-height:50px;
+    background:var(--green-soft);color:var(--green-dark);
+    border:1px solid var(--line);border-radius:999px;padding:8px 18px;
+  }
+  @media (prefers-color-scheme: dark){ .preset button{color:var(--green)} }
+  .preset button:disabled{opacity:.38;cursor:default}
+  .add-row{display:flex;gap:10px}
+  .add-row input{
+    flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--input-bg);
+    border:2px solid var(--line);border-radius:12px;padding:12px 14px;min-height:58px;
+  }
+  .add-row input:focus{outline:none;border-color:var(--green)}
+  .btn{
+    font:inherit;font-size:18px;font-weight:700;cursor:pointer;min-height:58px;
+    border-radius:12px;padding:12px 22px;border:2px solid var(--green);flex:none;
+  }
+  .btn-primary{background:var(--green);color:#fff}
+  @media (prefers-color-scheme: dark){ .btn-primary{color:#0b1713} }
+  .btn-primary:active{background:var(--green-dark)}
+  .current-list{margin:6px 0 0;padding:0;list-style:none}
+  .current-list li{
+    display:flex;align-items:center;gap:12px;padding:10px 2px;
+    border-bottom:1px solid var(--line);
+  }
+  .current-list li:last-child{border-bottom:none}
+  .current-name{flex:1;font-size:20px;font-weight:700;overflow-wrap:anywhere}
+  .del-btn{
+    font:inherit;font-size:16px;font-weight:700;cursor:pointer;flex:none;
+    min-height:48px;padding:8px 18px;border-radius:10px;
+    border:2px solid var(--danger);background:transparent;color:var(--danger);
+  }
+  .current-empty{color:var(--sub);margin:8px 0 0}
+
+  /* data */
+  .data-btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+  .small-btn{
+    font:inherit;font-size:16px;font-weight:700;cursor:pointer;min-height:52px;
+    padding:10px 20px;border-radius:10px;border:2px solid var(--green);
+    background:transparent;color:var(--green-dark);
+  }
+  @media (prefers-color-scheme: dark){ .small-btn{color:var(--green)} }
+  .small-btn.danger{border-color:var(--danger);color:var(--danger)}
+  .note{color:var(--sub);font-size:15px;margin:14px 0 0}
+
+  /* share texts */
+  details.share{border-top:1px solid var(--line);padding:6px 0}
+  details.share:first-of-type{border-top:none}
+  details.share summary{
+    font-weight:700;font-size:18px;cursor:pointer;padding:12px 2px;min-height:48px;
+  }
+  .share pre{
+    white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:15px;
+    background:var(--input-bg);border:1px solid var(--line);border-radius:12px;
+    padding:16px;margin:4px 0 12px;max-height:420px;overflow:auto;
+  }
+
+  /* toast + modal */
+  .toast{
+    position:fixed;left:50%;bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,16px);background:var(--ink);color:var(--bg);
+    font-weight:700;padding:14px 24px;border-radius:999px;opacity:0;pointer-events:none;
+    transition:opacity .25s,transform .25s;z-index:50;max-width:92vw;text-align:center;
+    box-shadow:0 6px 24px rgba(0,0,0,.25);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .modal-back{
+    position:fixed;inset:0;background:rgba(10,20,16,.55);display:none;
+    align-items:center;justify-content:center;padding:20px;z-index:60;
+  }
+  .modal-back.open{display:flex}
+  .modal{background:var(--card);color:var(--ink);border-radius:16px;padding:24px;max-width:440px;width:100%}
+  .modal p{margin:0 0 20px;font-size:18px}
+  .modal .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .btn-ghost{background:transparent;color:var(--green-dark)}
+  @media (prefers-color-scheme: dark){ .btn-ghost{color:var(--green)} }
+  .btn-danger{background:var(--danger);border-color:var(--danger);color:#fff}
+  @media (prefers-reduced-motion: reduce){ .toast{transition:none} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="day-badge">100日アプリ開発チャレンジ｜Day 05</span>
+    <h1>ゴミ出しカレンダー</h1>
+    <p class="lead">曜日ごとのゴミ出し予定を登録すると、今日と明日のゴミが大きく表示されます。</p>
+  </header>
+
+  <section class="card today-card" aria-label="今日のゴミ">
+    <p class="today-date" id="todayDate"></p>
+    <p class="today-label">今日出すゴミ<span class="example-tag" id="exampleTag" hidden>例の予定です</span></p>
+    <div id="todayBody"></div>
+    <button type="button" class="done-btn" id="doneBtn" hidden></button>
+    <p class="done-note" id="doneNote" hidden>チェックは日付ごとに保存され、翌日は自動で未チェックに戻ります。</p>
+  </section>
+
+  <div class="duo">
+    <section class="card" aria-label="明日のゴミ">
+      <p class="mini-label">明日は</p>
+      <p class="mini-date" id="tomorrowDate"></p>
+      <div id="tomorrowBody"></div>
+    </section>
+    <section class="card" aria-label="次のゴミ出し">
+      <p class="mini-label">次のゴミ出し</p>
+      <p class="mini-date" id="nextDate"></p>
+      <div id="nextBody"></div>
+    </section>
+  </div>
+
+  <section class="card" aria-label="1週間の予定">
+    <h2>1週間の予定</h2>
+    <p class="sub-note">初期表示は「例」の予定です。お住まいの収集日に合わせて、下の「予定を直す」で変更してください。</p>
+    <div id="weekList"></div>
+  </section>
+
+  <section class="card" id="editorCard" aria-label="予定を直す">
+    <h2>予定を直す</h2>
+    <p class="sub-note">曜日を選んで、ゴミの種類をボタンで選ぶか、自由に入力して追加できます。1つの曜日に複数登録できます。</p>
+    <div class="day-picker" id="dayPicker" role="group" aria-label="曜日を選ぶ"></div>
+
+    <span class="field-label" id="presetLabel">よくある種類から選ぶ</span>
+    <div class="preset" id="presetList"></div>
+
+    <label class="field-label" for="customInput">自由に入力して追加</label>
+    <div class="add-row">
+      <input type="text" id="customInput" maxlength="30" placeholder="例：粗大ゴミ（要予約）" autocomplete="off" />
+      <button type="button" class="btn btn-primary" id="addBtn">追加</button>
+    </div>
+
+    <span class="field-label" id="currentLabel"></span>
+    <div id="currentBody"></div>
+  </section>
+
+  <section class="card" aria-label="データの保存とバックアップ">
+    <h2>データの保存とバックアップ</h2>
+    <div class="data-btns">
+      <button type="button" class="small-btn" id="csvBtn">CSV書き出し</button>
+      <button type="button" class="small-btn" id="jsonBtn">JSONバックアップ</button>
+      <button type="button" class="small-btn" id="restoreBtn">JSON復元</button>
+      <button type="button" class="small-btn danger" id="resetBtn">例の予定に戻す</button>
+    </div>
+    <input type="file" id="restoreFile" accept=".json,application/json" hidden />
+    <p class="note">予定と出したチェックは、この端末のブラウザ内（LocalStorage）に自動で保存され、画面を閉じて開き直しても残ります。パソコンとスマートフォンではデータが別々になるため、同じ端末・同じブラウザで開いてください。端末を変えるときは、JSONバックアップを書き出して新しい端末で復元してください。</p>
+  </section>
+
+  <section class="card" aria-label="Xへの投稿文と作成用プロンプト">
+    <h2>Xへの投稿文・作成用プロンプト</h2>
+    <p class="sub-note">Day 05 の投稿文と、このアプリ作成用の Muse へのプロンプトです。開いてコピーできます。</p>
+    <details class="share">
+      <summary>Xへの投稿文</summary>
+      <pre id="xPostText">【100日アプリ開発チャレンジ｜Day 05】
+
+本日の作品は「ゴミ出しカレンダー」です！
+
+曜日ごとのゴミ出し予定を登録すると、今日と明日のゴミが大きく表示されるアプリを作りました。
+
+◆ 今日の機能
+・曜日別の予定登録
+・今日・明日のゴミ表示
+・出したチェック
+・データの保存
+
+Muse × HTML × JavaScriptで開発！
+
+100日間、毎日1つずつ便利なアプリを作っていきます。
+
+#100日アプリ開発 #個人開発 #AI開発 #HTML #JavaScript</pre>
+      <button type="button" class="small-btn" data-copy="xPostText">投稿文をコピー</button>
+    </details>
+    <details class="share">
+      <summary>アプリ作成用の Muse へのプロンプト</summary>
+      <pre id="promptText">100日アプリ開発チャレンジのDay 5「ゴミ出しカレンダー」を、実際に動く完成版HTMLアプリとして開発してください。
+
+【目的】
+高齢者でも毎日実際に使える実用アプリです。
+曜日ごとのゴミ出し予定を登録すると、今日と明日のゴミが大きく表示され、出し忘れを防げる、シンプルで見やすいアプリにしてください。
+
+【開発条件】
+・HTMLファイル1つだけで動くアプリにしてください（HTML・CSS・JavaScriptを1ファイルにまとめる）。
+・外部のライブラリやインターネット接続は使わないでください。
+・Windows 11のパソコンで、ファイルをダブルクリックして開くだけで使えるようにしてください。
+・スマートフォンでも使える画面にしてください（レスポンシブ対応）。
+・文字とボタンは大きめにし、高齢者でも読みやすく、押しやすくしてください。
+・画面の表示はすべて日本語にしてください。
+・費用は無料で使える技術だけを使ってください。
+
+【主な機能】
+1. 曜日別の予定登録
+　・日曜から土曜まで、曜日ごとにゴミの種類を登録できる（例：月曜＝燃えるゴミ、水曜＝資源ゴミ）。
+　・1つの曜日に複数の種類を登録できる。
+　・ゴミの種類は自由に入力でき、よくある種類（燃えるゴミ・燃えないゴミ・資源ゴミ・プラスチック・缶・びん・ペットボトル・古紙・粗大ゴミなど）はボタンで選べる。
+　・登録した予定は後から直したり、消したりできる。
+　・初期表示の曜日設定は「例」であることを明記し、お住まいの収集日に合わせて直せるようにする。
+2. 今日・明日のゴミ表示
+　・開いたときに、今日の日付と曜日、今日出すゴミを大きく表示する。
+　・明日のゴミも表示し、前日の夜に準備できるようにする。
+　・ゴミ出しがない日は「今日はゴミ出しはありません」と分かりやすく表示する。
+3. 1週間の予定一覧
+　・日曜から土曜までの予定を一覧で表示し、今日の曜日を目立たせる。
+4. 出したチェック
+　・今日のゴミを出したら、大きなチェックボタンで「出した」ことを記録できる。
+　・チェックは日付ごとに保存され、翌日は自動で未チェックに戻る。
+5. 次のゴミ出し表示
+　・次にゴミ出しがある日と種類を表示する（例：次は金曜日・燃えるゴミ）。
+
+【データ保存】
+・データは原則として端末内に保存してください。
+・曜日別の予定と出したチェックは、ブラウザ内のLocalStorageを使って自動保存し、画面を閉じて開き直しても残るようにしてください。
+・パソコンとスマートフォンではデータが別々になること、同じ端末・同じブラウザで開く必要があることを、画面内に分かりやすく注意書きしてください。
+
+【バックアップ・出力】
+・曜日別予定のCSV書き出しができるようにしてください。
+・JSON形式でバックアップ保存と復元（読み込み）ができるようにしてください。
+・復元するときは、今のデータを置き換える確認メッセージを表示してください。
+
+【デザイン】
+・「100日アプリ開発チャレンジ｜Day 05」と「ゴミ出しカレンダー」のタイトルを表示してください。
+・明るく温かみのある色合いで、シンプルで見やすい日本語表示にしてください。
+・今日のゴミが、ひと目で分かる表示にしてください。
+
+【納品方法】
+・完成したHTMLファイルを1つ納品してください。
+・納品前に、曜日別予定の登録・変更、今日と明日の表示、出したチェック、保存（開き直しても残ること）が正しく動くか、パソコンとスマートフォンの両方の画面で動作確認してください。
+・確認できなかった機能があれば、正直に教えてください。</pre>
+      <button type="button" class="small-btn" data-copy="promptText">プロンプトをコピー</button>
+    </details>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="modal-back" id="modalBack">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalText">
+    <p id="modalText"></p>
+    <div class="actions">
+      <button type="button" class="btn btn-ghost" id="modalCancel">やめる</button>
+      <button type="button" class="btn btn-danger" id="modalOk">はい</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var STORAGE_KEY = "day05-gomi-calendar-v1";
+  var DAYS = ["日","月","火","水","木","金","土"];
+  var PRESETS = ["燃えるゴミ","燃えないゴミ","資源ゴミ","プラスチック","缶","びん","ペットボトル","古紙","粗大ゴミ"];
+  var EXAMPLE = [
+    [],
+    ["燃えるゴミ"],
+    ["プラスチック"],
+    ["資源ゴミ","ペットボトル"],
+    ["燃えるゴミ"],
+    ["燃えないゴミ","古紙"],
+    []
+  ];
+
+  var state = load();
+  var selectedDay = new Date().getDay();
+  var renderedDateKey = dateKey(new Date());
+
+  function cloneExample(){
+    return EXAMPLE.map(function(list){ return list.slice(); });
+  }
+  function sanitizeSchedule(raw){
+    if(!Array.isArray(raw) || raw.length !== 7) return null;
+    var out = [];
+    for(var i=0;i<7;i++){
+      if(!Array.isArray(raw[i])) return null;
+      var list = [];
+      for(var j=0;j<raw[i].length;j++){
+        var v = String(raw[i][j]).trim().slice(0,30);
+        if(v && list.indexOf(v) === -1) list.push(v);
+      }
+      out.push(list);
+    }
+    return out;
+  }
+  function sanitizeChecks(raw){
+    var out = {};
+    if(raw && typeof raw === "object"){
+      Object.keys(raw).forEach(function(k){
+        if(/^\d{4}-\d{2}-\d{2}$/.test(k) && raw[k]) out[k] = true;
+      });
+    }
+    return out;
+  }
+  function load(){
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        var data = JSON.parse(raw);
+        var schedule = sanitizeSchedule(data.schedule);
+        if(schedule){
+          return {
+            schedule: schedule,
+            checks: sanitizeChecks(data.checks),
+            customized: !!data.customized
+          };
+        }
+      }
+    }catch(e){}
+    return { schedule: cloneExample(), checks: {}, customized: false };
+  }
+  function save(){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
+  }
+
+  function dateKey(d){
+    var m = d.getMonth()+1, day = d.getDate();
+    return d.getFullYear() + "-" + (m<10?"0":"") + m + "-" + (day<10?"0":"") + day;
+  }
+  function formatDate(d){
+    return (d.getMonth()+1) + "月" + d.getDate() + "日（" + DAYS[d.getDay()] + "）";
+  }
+  function addDays(d, n){
+    var c = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    c.setDate(c.getDate() + n);
+    return c;
+  }
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function $(id){ return document.getElementById(id); }
+
+  var toastTimer = null;
+  function toast(msg){
+    var el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2600);
+  }
+
+  var modalCallback = null;
+  function confirmModal(message, okLabel, cb){
+    $("modalText").textContent = message;
+    $("modalOk").textContent = okLabel || "はい";
+    modalCallback = cb;
+    $("modalBack").classList.add("open");
+    $("modalCancel").focus();
+  }
+  function closeModal(){
+    $("modalBack").classList.remove("open");
+    modalCallback = null;
+  }
+  $("modalCancel").addEventListener("click", closeModal);
+  $("modalOk").addEventListener("click", function(){
+    var cb = modalCallback;
+    closeModal();
+    if(cb) cb();
+  });
+  $("modalBack").addEventListener("click", function(e){
+    if(e.target === this) closeModal();
+  });
+
+  function render(){
+    var now = new Date();
+    renderedDateKey = dateKey(now);
+    var todayIdx = now.getDay();
+    var todayList = state.schedule[todayIdx];
+
+    /* today */
+    $("todayDate").textContent = "今日は " + formatDate(now) + " です";
+    $("exampleTag").hidden = state.customized;
+    if(todayList.length){
+      $("todayBody").innerHTML = '<ul class="today-types">' +
+        todayList.map(function(t){ return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>";
+      var done = !!state.checks[renderedDateKey];
+      var btn = $("doneBtn");
+      btn.hidden = false;
+      btn.classList.toggle("is-done", done);
+      btn.textContent = done ? "✓ 出しました（押すと取り消し）" : "出したらここを押す";
+      btn.setAttribute("aria-pressed", done ? "true" : "false");
+      $("doneNote").hidden = false;
+    }else{
+      $("todayBody").innerHTML = '<p class="today-none">今日はゴミ出しはありません</p>';
+      $("doneBtn").hidden = true;
+      $("doneNote").hidden = true;
+    }
+
+    /* tomorrow */
+    var tomorrow = addDays(now, 1);
+    var tomorrowList = state.schedule[tomorrow.getDay()];
+    $("tomorrowDate").textContent = formatDate(tomorrow);
+    $("tomorrowBody").innerHTML = tomorrowList.length
+      ? '<p class="mini-types">' + tomorrowList.map(esc).join("・") + "</p>"
+      : '<p class="mini-none">ゴミ出しはありません</p>';
+
+    /* next */
+    var nextFound = null;
+    for(var i=1;i<=7;i++){
+      var d = addDays(now, i);
+      if(state.schedule[d.getDay()].length){
+        nextFound = { date: d, after: i, list: state.schedule[d.getDay()] };
+        break;
+      }
+    }
+    if(nextFound){
+      var when = nextFound.after === 1 ? "明日" : "あと" + nextFound.after + "日";
+      $("nextDate").textContent = formatDate(nextFound.date) + "（" + when + "）";
+      $("nextBody").innerHTML = '<p class="mini-types">' + nextFound.list.map(esc).join("・") + "</p>";
+    }else{
+      $("nextDate").textContent = "予定が登録されていません";
+      $("nextBody").innerHTML = '<p class="mini-none">下の「予定を直す」から登録してください</p>';
+    }
+
+    /* week list */
+    $("weekList").innerHTML = DAYS.map(function(day, idx){
+      var list = state.schedule[idx];
+      var cls = idx === 0 ? " sun" : (idx === 6 ? " sat" : "");
+      var types = list.length
+        ? '<span class="week-types">' + list.map(esc).join("・") + "</span>"
+        : '<span class="week-none">ゴミ出しなし</span>';
+      var mark = idx === todayIdx ? ' <span class="today-mark">← 今日</span>' : "";
+      return '<div class="week-row' + (idx === todayIdx ? " is-today" : "") + '">' +
+        '<span class="week-day' + cls + '">' + day + "</span>" +
+        '<span class="week-main">' + types + mark + "</span>" +
+        '<button type="button" class="edit-btn" data-edit-day="' + idx + '" aria-label="' + day + '曜日の予定を直す">直す</button>' +
+        "</div>";
+    }).join("");
+
+    /* editor */
+    $("dayPicker").innerHTML = DAYS.map(function(day, idx){
+      var cls = idx === 0 ? ' class="sun"' : (idx === 6 ? ' class="sat"' : "");
+      return '<button type="button"' + cls + ' data-pick-day="' + idx + '" aria-pressed="' +
+        (idx === selectedDay ? "true" : "false") + '" aria-label="' + day + '曜日">' + day + "</button>";
+    }).join("");
+
+    var current = state.schedule[selectedDay];
+    $("presetList").innerHTML = PRESETS.map(function(p){
+      var already = current.indexOf(p) !== -1;
+      return '<button type="button" data-preset="' + esc(p) + '"' + (already ? " disabled" : "") + ">" +
+        esc(p) + (already ? " ✓" : "") + "</button>";
+    }).join("");
+
+    $("currentLabel").textContent = DAYS[selectedDay] + "曜日の予定";
+    $("currentBody").innerHTML = current.length
+      ? '<ul class="current-list">' + current.map(function(t, i){
+          return '<li><span class="current-name">' + esc(t) + "</span>" +
+            '<button type="button" class="del-btn" data-del="' + i + '" aria-label="' + esc(t) + 'を消す">消す</button></li>';
+        }).join("") + "</ul>"
+      : '<p class="current-empty">' + DAYS[selectedDay] + "曜日はゴミ出しなしです。</p>";
+  }
+
+  function addType(name){
+    var v = String(name || "").trim().slice(0,30);
+    if(!v){ toast("ゴミの種類を入力してください"); return false; }
+    if(state.schedule[selectedDay].indexOf(v) !== -1){
+      toast(DAYS[selectedDay] + "曜日には「" + v + "」がもう入っています");
+      return false;
+    }
+    state.schedule[selectedDay].push(v);
+    state.customized = true;
+    save();
+    render();
+    toast(DAYS[selectedDay] + "曜日に「" + v + "」を追加しました");
+    return true;
+  }
+
+  document.addEventListener("click", function(e){
+    var t = e.target.closest ? e.target.closest("[data-edit-day],[data-pick-day],[data-preset],[data-del],[data-copy]") : null;
+    if(!t) return;
+    if(t.hasAttribute("data-edit-day")){
+      selectedDay = Number(t.getAttribute("data-edit-day"));
+      render();
+      $("editorCard").scrollIntoView({ behavior: "smooth", block: "start" });
+    }else if(t.hasAttribute("data-pick-day")){
+      selectedDay = Number(t.getAttribute("data-pick-day"));
+      render();
+    }else if(t.hasAttribute("data-preset")){
+      addType(t.getAttribute("data-preset"));
+    }else if(t.hasAttribute("data-del")){
+      var idx = Number(t.getAttribute("data-del"));
+      var removed = state.schedule[selectedDay][idx];
+      state.schedule[selectedDay].splice(idx, 1);
+      state.customized = true;
+      save();
+      render();
+      toast("「" + removed + "」を消しました");
+    }else if(t.hasAttribute("data-copy")){
+      copyText($(t.getAttribute("data-copy")).textContent);
+    }
+  });
+
+  $("addBtn").addEventListener("click", function(){
+    if(addType($("customInput").value)) $("customInput").value = "";
+    $("customInput").focus();
+  });
+  $("customInput").addEventListener("keydown", function(e){
+    if(e.key === "Enter"){ e.preventDefault(); $("addBtn").click(); }
+  });
+
+  $("doneBtn").addEventListener("click", function(){
+    var key = dateKey(new Date());
+    if(state.checks[key]){
+      delete state.checks[key];
+      save();
+      render();
+      toast("「出した」チェックを取り消しました");
+    }else{
+      state.checks[key] = true;
+      save();
+      render();
+      toast("お疲れさまでした。今日のゴミ出し完了です");
+    }
+  });
+
+  function download(filename, content, type){
+    var blob = new Blob([content], { type: type });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  }
+  function csvCell(v){
+    return '"' + String(v).replace(/"/g, '""') + '"';
+  }
+
+  $("csvBtn").addEventListener("click", function(){
+    var lines = ["曜日,ゴミの種類"];
+    DAYS.forEach(function(day, idx){
+      var list = state.schedule[idx];
+      if(list.length){
+        list.forEach(function(t){ lines.push(csvCell(day + "曜日") + "," + csvCell(t)); });
+      }else{
+        lines.push(csvCell(day + "曜日") + "," + csvCell("（ゴミ出しなし）"));
+      }
+    });
+    download("ゴミ出しカレンダー.csv", "\uFEFF" + lines.join("\r\n"), "text/csv;charset=utf-8");
+    toast("CSVを書き出しました");
+  });
+
+  $("jsonBtn").addEventListener("click", function(){
+    var data = {
+      app: "day05-gomi-calendar",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      schedule: state.schedule,
+      checks: state.checks,
+      customized: state.customized
+    };
+    download("ゴミ出しカレンダー_バックアップ.json", JSON.stringify(data, null, 2), "application/json");
+    toast("JSONバックアップを書き出しました");
+  });
+
+  $("restoreBtn").addEventListener("click", function(){
+    $("restoreFile").click();
+  });
+  $("restoreFile").addEventListener("change", function(){
+    var file = this.files && this.files[0];
+    this.value = "";
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      var data;
+      try{ data = JSON.parse(String(reader.result)); }
+      catch(e){ toast("読み込めませんでした。JSONファイルを確認してください"); return; }
+      var schedule = data && sanitizeSchedule(data.schedule);
+      if(!schedule){ toast("このファイルはゴミ出しカレンダーのバックアップではありません"); return; }
+      confirmModal("今の予定とチェックを、バックアップの内容に置き換えます。よろしいですか？", "置き換える", function(){
+        state = {
+          schedule: schedule,
+          checks: sanitizeChecks(data.checks),
+          customized: !!data.customized
+        };
+        save();
+        render();
+        toast("バックアップから復元しました");
+      });
+    };
+    reader.readAsText(file);
+  });
+
+  $("resetBtn").addEventListener("click", function(){
+    confirmModal("曜日別の予定を、最初の「例」の予定に戻します。今の予定は消えます。よろしいですか？", "例に戻す", function(){
+      state.schedule = cloneExample();
+      state.customized = false;
+      save();
+      render();
+      toast("例の予定に戻しました");
+    });
+  });
+
+  function copyText(text){
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try{ document.execCommand("copy"); toast("コピーしました"); }
+      catch(e){ toast("コピーできませんでした。文字を選んでコピーしてください"); }
+      ta.remove();
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ toast("コピーしました"); }, fallback);
+    }else{
+      fallback();
+    }
+  }
+
+  /* 日付が変わったら表示を更新する */
+  setInterval(function(){
+    if(dateKey(new Date()) !== renderedDateKey) render();
+  }, 60000);
+  document.addEventListener("visibilitychange", function(){
+    if(!document.hidden && dateKey(new Date()) !== renderedDateKey) render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

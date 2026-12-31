@@ -1,0 +1,1030 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Day 07 今日の献立アプリ</title>
+<style>
+  :root{
+    --bg:#f4f1e6; --surface:#fffdf7; --surface2:#f7f2e2; --ink:#33291c; --muted:#75664f;
+    --line:#e3d8bf; --green:#4a7c2f; --green-dark:#38601f; --green-soft:#e7f0d8;
+    --persimmon:#d95d28; --persimmon-soft:#fdeadd; --gold:#b9820a; --gold-soft:#fdf0cd;
+    --plum:#8a4b6e; --plum-soft:#f6e6ee; --red:#b9372a; --red-soft:#fbe9e5;
+    --shadow:0 8px 24px rgba(90,70,30,.12); --radius:18px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#1d1a13; --surface:#2a251b; --surface2:#332c20; --ink:#f5eedd; --muted:#c2b294;
+      --line:#4a3f2c; --green:#9ccb6b; --green-dark:#b5dd8a; --green-soft:#2f421f;
+      --persimmon:#ffab7a; --persimmon-soft:#4a2c1a; --gold:#f2cd72; --gold-soft:#463812;
+      --plum:#e3a8c8; --plum-soft:#442a3a; --red:#ff9a8a; --red-soft:#472420;
+      --shadow:0 8px 24px rgba(0,0,0,.4);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic","Noto Sans JP",system-ui,sans-serif;
+    font-size:18px; line-height:1.55;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{
+    outline:3px solid var(--persimmon); outline-offset:2px;
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:20px 16px 56px}
+
+  .head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 18px;margin:6px 2px 18px}
+  .day-chip{display:inline-block;background:var(--persimmon);color:#fff;font-weight:700;font-size:15px;
+    padding:4px 14px;border-radius:999px;letter-spacing:.04em}
+  @media (prefers-color-scheme:dark){.day-chip{color:#33180a}}
+  h1{font-size:clamp(30px,5.5vw,42px);line-height:1.2;margin:6px 0 2px}
+  .head .today{color:var(--muted);font-size:17px;margin:0}
+  .head .spacer{flex:1}
+  .write-jump{background:var(--green);color:#fff;border:0;border-radius:999px;min-height:56px;
+    padding:12px 26px;font-size:19px;font-weight:700;box-shadow:var(--shadow)}
+  @media (prefers-color-scheme:dark){.write-jump{color:#1d2c0e}}
+  .write-jump:hover{background:var(--green-dark)}
+
+  .summary{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+  .sum-card{background:var(--surface);border:2px solid var(--line);border-radius:var(--radius);
+    padding:14px 10px 12px;text-align:center;min-height:104px}
+  .sum-card .num{display:block;font-size:36px;font-weight:800;line-height:1.1}
+  .sum-card .lbl{display:block;font-size:16px;color:var(--muted);font-weight:700;margin-top:2px}
+  .sum-card.is-persimmon .num{color:var(--persimmon)}
+  .sum-card.is-green .num{color:var(--green)}
+  .sum-card.is-gold .num{color:var(--gold)}
+  .sum-card.is-plum .num{color:var(--plum)}
+  @media (max-width:560px){.summary{grid-template-columns:repeat(2,1fr)} .sum-card{min-height:92px}}
+
+  .example-note{background:var(--surface);border:2px dashed var(--persimmon);border-radius:var(--radius);
+    padding:14px 18px;margin-bottom:14px;display:none;flex-wrap:wrap;gap:10px;align-items:center}
+  .example-note.show{display:flex}
+  .example-note p{margin:0;flex:1;min-width:220px}
+  .example-note button{background:var(--persimmon-soft);color:var(--persimmon);border:2px solid var(--persimmon);
+    border-radius:999px;min-height:50px;padding:8px 20px;font-weight:700}
+
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:20px;margin-bottom:18px}
+  .panel h2{font-size:23px;margin:0 0 14px}
+  .panel .note{color:var(--muted);font-size:15px;margin:12px 0 0}
+
+  /* date navigation */
+  .date-nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .date-nav .nav-btn{min-height:56px;min-width:56px;padding:10px 18px;border-radius:999px;
+    border:2px solid var(--line);background:var(--surface2);font-weight:800;font-size:17px}
+  .date-nav .nav-btn:hover{border-color:var(--persimmon)}
+  .date-nav input[type="date"]{min-height:56px;padding:10px 14px;border:2px solid var(--line);
+    border-radius:12px;background:var(--surface2);font-size:18px;flex:1;min-width:170px}
+  .date-nav .today-btn{background:var(--persimmon);border-color:var(--persimmon);color:#fff}
+  @media (prefers-color-scheme:dark){.date-nav .today-btn{color:#33180a}}
+  .selected-label{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:16px 2px 4px}
+  .selected-label .big{font-size:27px;font-weight:800}
+  .rel-badge{display:inline-block;border-radius:999px;padding:3px 15px;font-size:15px;font-weight:800;
+    background:var(--persimmon);color:#fff}
+  @media (prefers-color-scheme:dark){.rel-badge{color:#33180a}}
+  .rel-badge.plan{background:var(--plum-soft);color:var(--plum);border:1.5px solid var(--plum)}
+  .rel-badge.past{background:var(--surface2);color:var(--muted);border:1.5px solid var(--line)}
+  .save-state{color:var(--green);font-weight:700;font-size:15.5px;margin:4px 2px 0;min-height:24px}
+  .day-tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+  .tool-btn{min-height:52px;padding:9px 20px;border-radius:999px;font-weight:800;font-size:16.5px;
+    border:2px solid var(--green);background:var(--surface);color:var(--green-dark)}
+  @media (prefers-color-scheme:dark){.tool-btn{color:var(--green)}}
+  .tool-btn:hover{background:var(--green-soft)}
+  .tool-btn.danger{border-color:var(--red);color:var(--red)}
+  .tool-btn.danger:hover{background:var(--red-soft)}
+
+  /* meal cards */
+  .meals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  @media (max-width:900px){.meals{grid-template-columns:1fr}}
+  .meal{border:2px solid var(--line);border-radius:var(--radius);padding:18px;background:var(--surface)}
+  .meal.filled{border-color:var(--green)}
+  .meal-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .meal-mark{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:26px;font-weight:800;color:#fff;flex:none}
+  .meal[data-meal="breakfast"] .meal-mark{background:var(--gold)}
+  .meal[data-meal="lunch"] .meal-mark{background:var(--persimmon)}
+  .meal[data-meal="dinner"] .meal-mark{background:var(--plum)}
+  @media (prefers-color-scheme:dark){.meal-mark{color:#241a08}}
+  .meal-head h3{font-size:23px;margin:0;line-height:1.25}
+  .meal-head .hint{color:var(--muted);font-size:14.5px;margin:0}
+  .meal-status{margin-left:auto;font-size:14px;font-weight:800;border-radius:999px;padding:3px 12px;
+    background:var(--surface2);color:var(--muted);white-space:nowrap}
+  .meal.filled .meal-status{background:var(--green-soft);color:var(--green-dark)}
+  @media (prefers-color-scheme:dark){.meal.filled .meal-status{color:var(--green)}}
+  .meal label{display:block;font-weight:700;font-size:15.5px;margin:12px 0 6px}
+  .meal textarea{width:100%;min-height:104px;padding:11px 14px;border:2px solid var(--line);border-radius:12px;
+    background:var(--surface2);font-size:19px;line-height:1.5;resize:vertical}
+  .meal input[type="text"]{width:100%;min-height:52px;padding:10px 14px;border:2px solid var(--line);
+    border-radius:12px;background:var(--surface2);font-size:17px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .chip{background:var(--surface2);color:var(--ink);border:1.5px solid var(--line);
+    border-radius:999px;min-height:44px;padding:7px 15px;font-size:15.5px;font-weight:700}
+  .chip:hover{border-color:var(--persimmon);background:var(--persimmon-soft)}
+  .fav-btn{width:100%;margin-top:14px;min-height:54px;border-radius:12px;font-weight:800;font-size:17px;
+    border:2px solid var(--line);background:var(--surface);color:var(--muted)}
+  .fav-btn[aria-pressed="true"]{background:var(--gold-soft);border-color:var(--gold);color:var(--gold)}
+
+  /* suggestion */
+  .suggest-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .seg{display:flex;gap:8px;flex-wrap:wrap}
+  .seg button{min-height:52px;padding:9px 20px;border-radius:999px;border:2px solid var(--line);
+    background:var(--surface2);font-weight:800;font-size:16.5px}
+  .seg button[aria-pressed="true"]{background:var(--persimmon);border-color:var(--persimmon);color:#fff}
+  @media (prefers-color-scheme:dark){.seg button[aria-pressed="true"]{color:#33180a}}
+  .suggest-btn{min-height:56px;padding:11px 26px;border-radius:999px;border:0;background:var(--green);
+    color:#fff;font-weight:800;font-size:18px}
+  @media (prefers-color-scheme:dark){.suggest-btn{color:#1d2c0e}}
+  .suggest-result{display:none;margin-top:16px;background:var(--green-soft);border:2px solid var(--green);
+    border-radius:14px;padding:16px 18px}
+  .suggest-result.show{display:block}
+  .suggest-result .menu{font-size:24px;font-weight:800;margin:0 0 4px}
+  .suggest-result .why{color:var(--muted);margin:0 0 12px;font-size:16px}
+  .suggest-result .tool-btn{background:var(--surface)}
+
+  /* week */
+  .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+  @media (max-width:900px){.week{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:420px){.week{grid-template-columns:minmax(0,1fr)}}
+  .week-day{text-align:left;border:2px solid var(--line);border-radius:14px;background:var(--surface2);
+    padding:12px 14px;min-height:118px;width:100%;min-width:0;overflow:hidden}
+  .week-day:hover{border-color:var(--persimmon)}
+  .week-day.selected{border-color:var(--persimmon);background:var(--persimmon-soft)}
+  .week-day .wd-date{font-weight:800;font-size:17px;display:block;margin-bottom:6px}
+  .week-day .wd-date .today-mark{color:var(--persimmon)}
+  .week-day .wd-meal{display:block;font-size:14.5px;color:var(--muted);line-height:1.45;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .week-day .wd-meal strong{color:var(--ink)}
+  .week-nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+  .week-nav .range{font-weight:800;font-size:18px;margin-right:auto}
+
+  /* history */
+  .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .filter-btn{background:var(--surface2);border:2px solid var(--line);border-radius:999px;
+    min-height:48px;padding:8px 18px;font-size:16.5px;font-weight:700}
+  .filter-btn[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}
+  @media (prefers-color-scheme:dark){.filter-btn[aria-pressed="true"]{color:#1d2c0e}}
+  input[type="search"]{width:100%;min-height:54px;padding:10px 14px;border:2px solid var(--line);
+    border-radius:12px;background:var(--surface2);font-size:18px;margin-bottom:12px}
+  .history{display:flex;flex-direction:column;gap:10px}
+  .hist-item{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;width:100%;text-align:left;
+    border:2px solid var(--line);border-radius:14px;background:var(--surface);padding:13px 16px;min-height:56px}
+  .hist-item:hover{border-color:var(--green)}
+  .hist-date{font-weight:800;white-space:nowrap}
+  .hist-meal{font-size:14px;font-weight:800;border-radius:999px;padding:2px 12px;white-space:nowrap}
+  .hist-meal.breakfast{background:var(--gold-soft);color:var(--gold)}
+  .hist-meal.lunch{background:var(--persimmon-soft);color:var(--persimmon)}
+  .hist-meal.dinner{background:var(--plum-soft);color:var(--plum)}
+  .hist-menu{font-size:18px;font-weight:700;flex:1;min-width:180px}
+  .hist-memo{color:var(--muted);font-size:15px;width:100%}
+  .hist-fav{color:var(--gold);font-weight:800;white-space:nowrap}
+  .empty{text-align:center;color:var(--muted);padding:36px 16px;border:2px dashed var(--line);border-radius:16px}
+  .empty .big{font-size:20px;font-weight:800;color:var(--ink);display:block;margin-bottom:6px}
+  .list-count{color:var(--muted);font-size:15.5px;margin:0 0 10px}
+
+  /* data + share */
+  .below{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+  @media (max-width:900px){.below{grid-template-columns:1fr}}
+  .below .panel{margin-bottom:0}
+  .data-btns{display:flex;flex-wrap:wrap;gap:10px}
+  .data-btn{min-height:54px;padding:10px 20px;border-radius:12px;border:2px solid var(--green);
+    background:var(--surface);color:var(--green-dark);font-weight:800;font-size:16.5px}
+  @media (prefers-color-scheme:dark){.data-btn{color:var(--green)}}
+  .data-btn:hover{background:var(--green-soft)}
+  details.panel{padding:0;overflow:hidden}
+  details.panel summary{padding:20px;font-size:20px;font-weight:800;cursor:pointer;min-height:56px;list-style:none}
+  details.panel summary::-webkit-details-marker{display:none}
+  details.panel summary::after{content:"＋ 開く";float:right;color:var(--persimmon);font-size:16px}
+  details.panel[open] summary::after{content:"－ 閉じる"}
+  .details-body{padding:0 20px 20px}
+  .details-body h3{font-size:18px;margin:18px 0 8px}
+  .details-body h3:first-child{margin-top:0}
+  .copy-text{background:var(--surface2);border:1px solid var(--line);border-radius:12px;
+    padding:14px 16px;white-space:pre-wrap;word-break:break-word;font-size:15.5px;line-height:1.65;
+    font-family:inherit;margin:0;max-height:420px;overflow:auto}
+  .copy-btn{margin-top:10px;min-height:52px;padding:9px 22px;border-radius:999px;border:0;
+    background:var(--persimmon);color:#fff;font-weight:800;font-size:16.5px}
+  @media (prefers-color-scheme:dark){.copy-btn{color:#33180a}}
+
+  .toast{position:fixed;left:50%;transform:translate(-50%,140%);bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:var(--ink);color:var(--bg);border-radius:14px;padding:13px 18px;display:flex;gap:16px;
+    align-items:center;box-shadow:var(--shadow);z-index:50;transition:transform .25s ease;max-width:calc(100vw - 32px);font-weight:700}
+  .toast.show{transform:translate(-50%,0)}
+  .toast button{background:transparent;border:0;color:#ffc79a;font-weight:800;font-size:17px;min-height:44px;padding:6px 4px;white-space:nowrap}
+  @media (prefers-reduced-motion:reduce){.toast{transition:none} html{scroll-behavior:auto}}
+  .modal-back{position:fixed;inset:0;background:rgba(40,30,10,.55);display:none;align-items:center;justify-content:center;z-index:60;padding:18px}
+  .modal-back.show{display:flex}
+  .modal{background:var(--surface);border-radius:18px;padding:24px;max-width:460px;width:100%;box-shadow:var(--shadow)}
+  .modal h2{margin:0 0 10px;font-size:22px}
+  .modal p{margin:0 0 20px}
+  .modal-btns{display:flex;gap:12px;flex-wrap:wrap}
+  .modal-btns button{flex:1;min-height:56px;border-radius:12px;font-weight:800;font-size:17px;border:2px solid var(--line);background:var(--surface)}
+  .modal-btns .primary{background:var(--persimmon);border-color:var(--persimmon);color:#fff}
+  @media (prefers-color-scheme:dark){.modal-btns .primary{color:#33180a}}
+  .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  @media print{
+    .write-jump,.day-tools,.chips,.fav-btn,.below,.suggest-panel,.history-panel,.example-note{display:none!important}
+    body{background:#fff}.meals{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="head">
+    <div>
+      <span class="day-chip">100日アプリ開発チャレンジ｜Day 07</span>
+      <h1>今日の献立アプリ</h1>
+      <p class="today" id="todayLabel"></p>
+    </div>
+    <div class="spacer"></div>
+    <button type="button" class="write-jump" id="writeJump">今日の献立を書く</button>
+  </header>
+
+  <section class="summary" aria-label="記録のまとめ">
+    <div class="sum-card is-persimmon"><span class="num" id="sumToday">0 / 3</span><span class="lbl">今日の朝・昼・晩</span></div>
+    <div class="sum-card is-green"><span class="num" id="sumDays">0</span><span class="lbl">記録した日</span></div>
+    <div class="sum-card is-gold"><span class="num" id="sumWeek">0</span><span class="lbl">今週の食事記録</span></div>
+    <div class="sum-card is-plum"><span class="num" id="sumFav">0</span><span class="lbl">★ また作りたい</span></div>
+  </section>
+
+  <div class="example-note" id="exampleNote">
+    <p><strong>最初は「例」の献立が入っています。</strong><br>書き換えると自分の記録になります。まとめて消すこともできます。</p>
+    <button type="button" id="clearExamples">例を全部消す</button>
+  </div>
+
+  <section class="panel" id="dayPanel" aria-labelledby="dayTitle">
+    <h2 id="dayTitle" class="visually-hidden">1日の献立</h2>
+    <div class="date-nav">
+      <button type="button" class="nav-btn" id="prevDay" aria-label="前の日">◀ 前の日</button>
+      <input type="date" id="dateInput" aria-label="日付を選ぶ">
+      <button type="button" class="nav-btn" id="nextDay" aria-label="次の日">次の日 ▶</button>
+      <button type="button" class="nav-btn today-btn" id="goToday">今日に戻る</button>
+    </div>
+    <div class="selected-label">
+      <span class="big" id="selectedLabel"></span>
+      <span class="rel-badge" id="relBadge"></span>
+    </div>
+    <p class="save-state" id="saveState" role="status">書いた内容は自動で保存されます</p>
+
+    <div class="meals" id="meals" style="margin-top:14px"></div>
+
+    <div class="day-tools">
+      <button type="button" class="tool-btn" id="copyDayBtn">この日の献立をコピー</button>
+      <button type="button" class="tool-btn" id="copyYesterdayBtn">前の日の献立を写す</button>
+      <button type="button" class="tool-btn danger" id="clearDayBtn">この日を全部消す</button>
+    </div>
+    <p class="note">明日の日付を選べば、献立の予定として先に書いておけます。「前の日の献立を写す」は、空いている食事の欄にだけ写します。</p>
+  </section>
+
+  <section class="panel suggest-panel" aria-labelledby="suggestTitle">
+    <h2 id="suggestTitle">献立に迷ったら</h2>
+    <div class="suggest-row">
+      <div class="seg" id="suggestSeg" role="group" aria-label="どの食事の提案か"></div>
+      <button type="button" class="suggest-btn" id="suggestBtn">献立を提案してもらう</button>
+    </div>
+    <div class="suggest-result" id="suggestResult">
+      <p class="menu" id="suggestMenu"></p>
+      <p class="why" id="suggestWhy"></p>
+      <div class="day-tools" style="margin-top:0">
+        <button type="button" class="tool-btn" id="suggestApply">この献立を入れる</button>
+        <button type="button" class="tool-btn" id="suggestAgain">別の提案を見る</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="weekTitle">
+    <h2 id="weekTitle">1週間の献立</h2>
+    <div class="week-nav">
+      <span class="range" id="weekRange"></span>
+      <button type="button" class="tool-btn" id="prevWeek">◀ 前の週</button>
+      <button type="button" class="tool-btn" id="nextWeek">次の週 ▶</button>
+    </div>
+    <div class="week" id="week"></div>
+    <p class="note">日付をタップすると、その日の献立を開きます。同じ料理が続いていないか、ひと目で分かります。</p>
+  </section>
+
+  <section class="panel history-panel" aria-labelledby="historyTitle">
+    <h2 id="historyTitle">これまでの献立を探す</h2>
+    <div class="filters" id="filters" role="group" aria-label="絞り込み"></div>
+    <label class="visually-hidden" for="search">料理名で探す</label>
+    <input type="search" id="search" placeholder="料理名で探す（例：カレー、焼き魚）" autocomplete="off">
+    <p class="list-count" id="listCount"></p>
+    <div class="history" id="history"></div>
+  </section>
+
+  <div class="below">
+    <section class="panel" aria-labelledby="dataTitle">
+      <h2 id="dataTitle">データの保存・バックアップ</h2>
+      <div class="data-btns">
+        <button type="button" class="data-btn" id="csvBtn">CSVで書き出す</button>
+        <button type="button" class="data-btn" id="jsonBtn">JSONバックアップ</button>
+        <button type="button" class="data-btn" id="restoreBtn">JSONから復元</button>
+        <input type="file" id="restoreFile" accept=".json,application/json" class="visually-hidden" aria-label="復元するJSONファイル">
+      </div>
+      <p class="note">データはこの端末のブラウザ内に保存されます。機種変更やブラウザのデータ消去に備えて、ときどきJSONバックアップを保存しておくと安心です。CSVはExcelなどで開けます。</p>
+    </section>
+
+    <details class="panel">
+      <summary>Day 07｜Xへの投稿文とClaude用プロンプト</summary>
+      <div class="details-body">
+        <h3>① Xへの投稿文</h3>
+        <pre class="copy-text" id="xPostText">【100日アプリ開発チャレンジ｜Day 07】
+
+本日の作品は「今日の献立アプリ」です！
+
+朝・昼・晩の献立を大きな欄に書くだけで、自動で保存されるアプリを作りました。
+
+◆ 今日の機能
+・朝ごはん・昼ごはん・晩ごはんの記録
+・明日の献立の予定も先に書ける
+・1週間の献立をひと目で確認
+・「カレーはいつ食べた？」を検索できる
+・迷ったときの献立提案ボタン
+・データの自動保存（CSV・JSONバックアップ付き）
+
+Muse × HTML × JavaScriptで開発！
+
+100日間、毎日1つずつ便利なアプリを作っていきます。
+
+#100日アプリ開発 #個人開発 #AI開発 #HTML #JavaScript</pre>
+        <button type="button" class="copy-btn" data-copy="xPostText">投稿文をコピー</button>
+
+        <h3>② アプリ作成用のClaudeへのプロンプト</h3>
+        <pre class="copy-text" id="promptText">【目的】
+高齢者でも毎日実際に使える実用アプリです。
+「今日の献立アプリ」という、朝・昼・晩の献立を記録するアプリを、HTMLファイル1つ（HTML・CSS・JavaScriptを1ファイルにまとめる）で作ってください。
+
+【主な機能】
+・日付を選んで、朝ごはん・昼ごはん・晩ごはんの献立とメモを大きな欄に書ける。書いた内容は自動保存され、「保存しました」と表示する
+・「前の日」「次の日」「今日に戻る」ボタンと日付入力で日を移動できる。未来の日付は「予定」として表示する
+・よくある献立（ごはん・みそ汁、焼き魚など）はワンタップで欄に追加できる
+・「★ また作りたい」ボタンを食事ごとに付けられる
+・この日の献立を文章としてコピーできる。空欄にだけ前の日の献立を写すボタンと、その日を全部消すボタン（確認付き・取り消し可）も付ける
+・献立に迷ったとき用に、朝・昼・晩ごとの献立をランダムに提案し、そのまま欄に入れられるボタンを付ける
+・月曜始まりの1週間表示（前の週・次の週へ移動でき、日付タップでその日を開く）
+・これまでの献立を料理名で検索でき、朝・昼・晩・「また作りたい」で絞り込める
+・画面の上に「今日の朝・昼・晩（○/3）」「記録した日」「今週の食事記録」「また作りたいの数」を大きく表示する
+・最初は使い方が分かるように「例」の献立を数日分入れておき、ボタン1つで全部消せるようにする
+
+【データ保存】
+・LocalStorageに自動保存し、ページを閉じても消えないようにする
+・CSV書き出し（Excelで文字化けしないようBOM付き）
+・JSONバックアップの書き出しと、JSONファイルからの復元（復元前に確認画面を出す）
+
+【デザイン・操作】
+・シンプルで見やすい日本語表示、大きめの文字（本文18px以上）と大きめのボタン（高さ52px以上）
+・スマートフォンでもパソコンでも使えるレスポンシブ画面
+・朝は黄色、昼は柿色、晩は紫色など、食事ごとに色分けしてひと目で分かるようにする
+・確認ダイアログはブラウザ標準のものではなく、画面内の大きなボタンで出す</pre>
+        <button type="button" class="copy-btn" data-copy="promptText">プロンプトをコピー</button>
+      </div>
+    </details>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"><span id="toastText"></span><button type="button" id="toastUndo">元に戻す</button></div>
+
+<div class="modal-back" id="modalBack">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h2 id="modalTitle">確認</h2>
+    <p id="modalText"></p>
+    <div class="modal-btns">
+      <button type="button" id="modalCancel">やめる</button>
+      <button type="button" class="primary" id="modalOk">実行する</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var STORAGE_KEY = "day07-kondate-v1";
+  var WEEK = ["日","月","火","水","木","金","土"];
+  var MEALS = [
+    {key:"breakfast", mark:"朝", name:"朝ごはん", hint:"1日の始まり",
+     placeholder:"例：ごはん、みそ汁、焼き鮭、納豆",
+     chips:["ごはん・みそ汁","パン・目玉焼き","おかゆ","焼き魚","納豆","ヨーグルト・果物"]},
+    {key:"lunch", mark:"昼", name:"昼ごはん", hint:"お昼のひと息",
+     placeholder:"例：ざるそば、天ぷら",
+     chips:["うどん","そば","ラーメン","チャーハン","おにぎり","サンドイッチ"]},
+    {key:"dinner", mark:"晩", name:"晩ごはん", hint:"1日の締めくくり",
+     placeholder:"例：肉じゃが、ほうれん草のおひたし、みそ汁",
+     chips:["カレーライス","肉じゃが","焼き魚","鍋","ハンバーグ","野菜炒め"]}
+  ];
+  var SUGGESTIONS = {
+    breakfast:[
+      {menu:"ごはん、みそ汁、焼き鮭、納豆", why:"和食の定番。たんぱく質もしっかり摂れます。"},
+      {menu:"トースト、目玉焼き、サラダ、ヨーグルト", why:"パン派の朝に。果物を添えると彩りもよくなります。"},
+      {menu:"おかゆ、梅干し、卵焼き", why:"胃にやさしい朝ごはんです。"},
+      {menu:"ごはん、豆腐のみそ汁、しらす、ほうれん草のおひたし", why:"カルシウムたっぷりの組み合わせです。"},
+      {menu:"おにぎり、インスタントみそ汁、ゆで卵", why:"忙しい朝でも手軽に用意できます。"},
+      {menu:"フレンチトースト、果物、牛乳", why:"たまには甘い朝ごはんで気分転換を。"}
+    ],
+    lunch:[
+      {menu:"ざるそば、天ぷら", why:"さっぱり食べられて満足感もあります。"},
+      {menu:"野菜たっぷりチャーハン、わかめスープ", why:"冷蔵庫の残り野菜の整理にもなります。"},
+      {menu:"きつねうどん、おにぎり", why:"温かいうどんでほっとするお昼に。"},
+      {menu:"サンドイッチ、コーンスープ", why:"軽く済ませたい日にちょうどよい組み合わせです。"},
+      {menu:"親子丼、みそ汁、漬物", why:"卵と鶏肉でしっかり栄養が摂れます。"},
+      {menu:"冷やし中華", why:"暑い日は冷たい麺が一番です。"}
+    ],
+    dinner:[
+      {menu:"肉じゃが、ほうれん草のおひたし、みそ汁", why:"ほっとする家庭の味です。"},
+      {menu:"カレーライス、福神漬け、サラダ", why:"翌日はカレーうどんにもできます。"},
+      {menu:"焼き魚、大根おろし、冷ややっこ、みそ汁", why:"魚中心のあっさりした晩ごはんです。"},
+      {menu:"鶏の唐揚げ、キャベツの千切り、みそ汁", why:"元気を出したい日に。レモンを添えて。"},
+      {menu:"寄せ鍋", why:"野菜もたんぱく質も一度に摂れて、体も温まります。"},
+      {menu:"ハンバーグ、温野菜、コーンスープ", why:"みんなが喜ぶ定番メニューです。"},
+      {menu:"野菜炒め、餃子、わかめスープ", why:"野菜をたくさん食べられる組み合わせです。"},
+      {menu:"麻婆豆腐、春雨サラダ、卵スープ", why:"ごはんが進む中華の晩ごはんです。"}
+    ]
+  };
+
+  function pad(n){ return (n<10?"0":"")+n; }
+  function toISO(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+  function todayISO(){ return toISO(new Date()); }
+  function parseISO(iso){ var p=iso.split("-").map(Number); return new Date(p[0],p[1]-1,p[2]); }
+  function addDaysISO(iso,days){ var d=parseISO(iso); d.setDate(d.getDate()+days); return toISO(d); }
+  function diffDays(fromISO,toISODate){
+    var a=fromISO.split("-").map(Number), b=toISODate.split("-").map(Number);
+    return Math.round((Date.UTC(b[0],b[1]-1,b[2])-Date.UTC(a[0],a[1]-1,a[2]))/86400000);
+  }
+  function fmtLong(iso){
+    var d=parseISO(iso);
+    return d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日（"+WEEK[d.getDay()]+"）";
+  }
+  function fmtShort(iso){
+    var d=parseISO(iso);
+    return (d.getMonth()+1)+"月"+d.getDate()+"日（"+WEEK[d.getDay()]+"）";
+  }
+  function mondayOf(iso){
+    var d=parseISO(iso);
+    var shift=(d.getDay()+6)%7;
+    d.setDate(d.getDate()-shift);
+    return toISO(d);
+  }
+  function esc(s){
+    return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function $(id){ return document.getElementById(id); }
+
+  /* ---------- data ---------- */
+  function emptyMeal(){ return {menu:"",memo:"",fav:false,example:false}; }
+  function emptyDay(){ return {breakfast:emptyMeal(),lunch:emptyMeal(),dinner:emptyMeal()}; }
+  function normMeal(m){
+    if(!m || typeof m!=="object") return emptyMeal();
+    return {menu:String(m.menu||""),memo:String(m.memo||""),fav:!!m.fav,example:!!m.example};
+  }
+  function normDays(raw){
+    var out={};
+    if(!raw || typeof raw!=="object") return out;
+    Object.keys(raw).forEach(function(date){
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+      var d=raw[date]||{};
+      out[date]={breakfast:normMeal(d.breakfast),lunch:normMeal(d.lunch),dinner:normMeal(d.dinner)};
+    });
+    return out;
+  }
+  function seedDays(){
+    var t=todayISO(), days={};
+    function set(offset,meal,menu,memo,fav){
+      var date=addDaysISO(t,offset);
+      if(!days[date]) days[date]=emptyDay();
+      days[date][meal]={menu:menu,memo:memo||"",fav:!!fav,example:true};
+    }
+    set(-2,"breakfast","ごはん、みそ汁、卵焼き、納豆","");
+    set(-2,"lunch","きつねうどん、おにぎり","");
+    set(-2,"dinner","肉じゃが、ほうれん草のおひたし、みそ汁","じゃがいもがほくほく",true);
+    set(-1,"breakfast","トースト、目玉焼き、ヨーグルト","");
+    set(-1,"lunch","ざるそば、天ぷら","");
+    set(-1,"dinner","焼き鮭、大根おろし、冷ややっこ、みそ汁","");
+    set(0,"breakfast","ごはん、豆腐のみそ汁、しらす","");
+    set(0,"lunch","野菜たっぷりチャーハン、わかめスープ","冷蔵庫の野菜を使い切った");
+    return days;
+  }
+  function load(){
+    try{
+      var raw=localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        var data=JSON.parse(raw);
+        if(data && data.days) return normDays(data.days);
+      }
+    }catch(e){}
+    var days=seedDays();
+    save(days);
+    return days;
+  }
+  function save(days){
+    try{ localStorage.setItem(STORAGE_KEY,JSON.stringify({days:days})); }catch(e){}
+  }
+  var days=load();
+  var selected=todayISO();
+  var weekStart=mondayOf(selected);
+  var filter="all";
+  var suggestMeal="dinner";
+  var lastSuggestion=null;
+
+  function dayOf(date){
+    if(!days[date]) days[date]=emptyDay();
+    return days[date];
+  }
+  function prune(date){
+    var d=days[date];
+    if(!d) return;
+    var any=MEALS.some(function(m){
+      var meal=d[m.key];
+      return meal.menu.trim()||meal.memo.trim()||meal.fav;
+    });
+    if(!any) delete days[date];
+  }
+  function hasExample(){
+    return Object.keys(days).some(function(date){
+      return MEALS.some(function(m){ return days[date][m.key].example; });
+    });
+  }
+
+  /* ---------- elements ---------- */
+  var els={
+    todayLabel:$("todayLabel"), exampleNote:$("exampleNote"),
+    dateInput:$("dateInput"), selectedLabel:$("selectedLabel"), relBadge:$("relBadge"),
+    saveState:$("saveState"), meals:$("meals"), week:$("week"), weekRange:$("weekRange"),
+    filters:$("filters"), search:$("search"), history:$("history"), listCount:$("listCount"),
+    toast:$("toast"), toastText:$("toastText"), toastUndo:$("toastUndo"),
+    modalBack:$("modalBack"), modalText:$("modalText"), modalOk:$("modalOk"), modalCancel:$("modalCancel"),
+    suggestSeg:$("suggestSeg"), suggestResult:$("suggestResult"),
+    suggestMenu:$("suggestMenu"), suggestWhy:$("suggestWhy")
+  };
+  els.todayLabel.textContent="今日は "+fmtLong(todayISO())+" です。朝・昼・晩の献立を、ここに残していきましょう。";
+
+  /* ---------- meal cards (built once) ---------- */
+  var mealEls={};
+  MEALS.forEach(function(m){
+    var card=document.createElement("article");
+    card.className="meal";
+    card.setAttribute("data-meal",m.key);
+    card.innerHTML=
+      '<div class="meal-head"><span class="meal-mark" aria-hidden="true">'+m.mark+'</span>'
+      +'<div><h3>'+m.name+'</h3><p class="hint">'+m.hint+'</p></div>'
+      +'<span class="meal-status">未記録</span></div>'
+      +'<label for="menu-'+m.key+'">献立</label>'
+      +'<textarea id="menu-'+m.key+'" placeholder="'+esc(m.placeholder)+'" maxlength="300"></textarea>'
+      +'<div class="chips" aria-label="'+m.name+'のよくある献立"></div>'
+      +'<label for="memo-'+m.key+'">メモ（任意）</label>'
+      +'<input type="text" id="memo-'+m.key+'" placeholder="例：おいしかった、次は薄味に" maxlength="80" autocomplete="off">'
+      +'<button type="button" class="fav-btn" aria-pressed="false">☆ また作りたい</button>';
+    els.meals.appendChild(card);
+    var chipsBox=card.querySelector(".chips");
+    m.chips.forEach(function(text){
+      var b=document.createElement("button");
+      b.type="button"; b.className="chip"; b.textContent="＋ "+text;
+      b.addEventListener("click",function(){
+        var meal=dayOf(selected)[m.key];
+        meal.menu=meal.menu.trim()?meal.menu.replace(/\s+$/,"")+"、"+text:text;
+        meal.example=false;
+        commit();
+        mealEls[m.key].menu.focus();
+      });
+      chipsBox.appendChild(b);
+    });
+    var refs={
+      card:card,
+      status:card.querySelector(".meal-status"),
+      menu:card.querySelector("textarea"),
+      memo:card.querySelector('input[type="text"]'),
+      fav:card.querySelector(".fav-btn")
+    };
+    mealEls[m.key]=refs;
+    refs.menu.addEventListener("input",function(){
+      var meal=dayOf(selected)[m.key];
+      meal.menu=refs.menu.value; meal.example=false;
+      commit(false);
+    });
+    refs.memo.addEventListener("input",function(){
+      var meal=dayOf(selected)[m.key];
+      meal.memo=refs.memo.value; meal.example=false;
+      commit(false);
+    });
+    refs.fav.addEventListener("click",function(){
+      var meal=dayOf(selected)[m.key];
+      meal.fav=!meal.fav; meal.example=false;
+      commit();
+      showToast(meal.fav?m.name+"を「また作りたい」に入れました":m.name+"の★を外しました",null);
+    });
+  });
+
+  var saveTimer=null;
+  function commit(rerenderCards){
+    prune(selected);
+    save(days);
+    var now=new Date();
+    els.saveState.textContent="自動で保存しました（"+now.getHours()+"時"+pad(now.getMinutes())+"分）";
+    clearTimeout(saveTimer);
+    saveTimer=setTimeout(function(){ els.saveState.textContent="書いた内容は自動で保存されます"; },4000);
+    if(rerenderCards!==false) renderMealCards();
+    else updateMealStatus();
+    renderSummary(); renderWeek(); renderHistory(); renderExampleNote();
+  }
+
+  function updateMealStatus(){
+    var d=days[selected]||emptyDay();
+    MEALS.forEach(function(m){
+      var filled=!!d[m.key].menu.trim();
+      mealEls[m.key].card.classList.toggle("filled",filled);
+      mealEls[m.key].status.textContent=filled?(diffDays(todayISO(),selected)>0?"予定あり":"記録済み"):"未記録";
+    });
+  }
+  function renderMealCards(){
+    var d=days[selected]||emptyDay();
+    MEALS.forEach(function(m){
+      var meal=d[m.key], refs=mealEls[m.key];
+      if(document.activeElement!==refs.menu) refs.menu.value=meal.menu;
+      if(document.activeElement!==refs.memo) refs.memo.value=meal.memo;
+      refs.fav.setAttribute("aria-pressed",meal.fav?"true":"false");
+      refs.fav.textContent=meal.fav?"★ また作りたい":"☆ また作りたい";
+    });
+    updateMealStatus();
+  }
+
+  /* ---------- date ---------- */
+  function renderDate(){
+    els.dateInput.value=selected;
+    els.selectedLabel.textContent=fmtLong(selected);
+    var diff=diffDays(todayISO(),selected);
+    var badge=els.relBadge;
+    if(diff===0){ badge.textContent="今日"; badge.className="rel-badge"; }
+    else if(diff===1){ badge.textContent="明日・予定"; badge.className="rel-badge plan"; }
+    else if(diff>1){ badge.textContent=diff+"日後・予定"; badge.className="rel-badge plan"; }
+    else if(diff===-1){ badge.textContent="昨日"; badge.className="rel-badge past"; }
+    else { badge.textContent=Math.abs(diff)+"日前"; badge.className="rel-badge past"; }
+    weekStart=mondayOf(selected);
+    renderMealCards(); renderWeek();
+  }
+  function selectDate(iso){
+    selected=iso;
+    renderDate();
+  }
+  els.dateInput.addEventListener("change",function(){
+    if(els.dateInput.value) selectDate(els.dateInput.value);
+  });
+  $("prevDay").addEventListener("click",function(){ selectDate(addDaysISO(selected,-1)); });
+  $("nextDay").addEventListener("click",function(){ selectDate(addDaysISO(selected,1)); });
+  $("goToday").addEventListener("click",function(){ selectDate(todayISO()); });
+  $("writeJump").addEventListener("click",function(){
+    selectDate(todayISO());
+    $("dayPanel").scrollIntoView({behavior:"smooth",block:"start"});
+    setTimeout(function(){
+      var d=days[selected]||emptyDay();
+      var target=MEALS.filter(function(m){ return !d[m.key].menu.trim(); })[0]||MEALS[0];
+      mealEls[target.key].menu.focus();
+    },350);
+  });
+
+  /* ---------- day tools ---------- */
+  function dayText(date){
+    var d=days[date]||emptyDay();
+    var lines=[fmtLong(date)+"の献立"];
+    MEALS.forEach(function(m){
+      var meal=d[m.key];
+      lines.push(m.mark+"："+(meal.menu.trim()||"（未記録）")+(meal.fav?" ★":""));
+      if(meal.memo.trim()) lines.push("　メモ："+meal.memo.trim());
+    });
+    return lines.join("\n");
+  }
+  function copyText(text,msg){
+    function done(){ showToast(msg,null); }
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done,function(){ fallback(); });
+    }else fallback();
+    function fallback(){
+      var ta=document.createElement("textarea");
+      ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); done(); }
+      catch(e){ showToast("コピーできませんでした",null); }
+      ta.remove();
+    }
+  }
+  $("copyDayBtn").addEventListener("click",function(){
+    copyText(dayText(selected),"この日の献立をコピーしました");
+  });
+  $("copyYesterdayBtn").addEventListener("click",function(){
+    var prev=days[addDaysISO(selected,-1)];
+    if(!prev){ showToast("前の日の記録がありません",null); return; }
+    var d=dayOf(selected), copied=0;
+    MEALS.forEach(function(m){
+      if(!d[m.key].menu.trim()&&prev[m.key].menu.trim()){
+        d[m.key]={menu:prev[m.key].menu,memo:"",fav:false,example:false};
+        copied++;
+      }
+    });
+    if(copied===0){ showToast("写せる空き欄がありません",null); return; }
+    commit();
+    showToast("前の日の献立を "+copied+" 件写しました",null);
+  });
+  $("clearDayBtn").addEventListener("click",function(){
+    if(!days[selected]){ showToast("この日はまだ何も書かれていません",null); return; }
+    openModal(fmtShort(selected)+"の献立を全部消します。よろしいですか？","全部消す",function(){
+      var backup=JSON.parse(JSON.stringify(days[selected]));
+      var date=selected;
+      delete days[date];
+      save(days); renderMealCards(); renderSummary(); renderWeek(); renderHistory(); renderExampleNote();
+      showToast(fmtShort(date)+"の献立を消しました",function(){
+        days[date]=backup; save(days);
+        renderMealCards(); renderSummary(); renderWeek(); renderHistory(); renderExampleNote();
+      });
+    });
+  });
+  $("clearExamples").addEventListener("click",function(){
+    var backup=JSON.parse(JSON.stringify(days));
+    Object.keys(days).forEach(function(date){
+      MEALS.forEach(function(m){
+        if(days[date][m.key].example) days[date][m.key]=emptyMeal();
+      });
+      prune(date);
+    });
+    save(days); renderMealCards(); renderSummary(); renderWeek(); renderHistory(); renderExampleNote();
+    showToast("例の献立を全部消しました",function(){
+      days=backup; save(days);
+      renderMealCards(); renderSummary(); renderWeek(); renderHistory(); renderExampleNote();
+    });
+  });
+  function renderExampleNote(){
+    els.exampleNote.className="example-note"+(hasExample()?" show":"");
+  }
+
+  /* ---------- summary ---------- */
+  function renderSummary(){
+    var t=days[todayISO()]||emptyDay();
+    var todayCount=MEALS.filter(function(m){ return t[m.key].menu.trim(); }).length;
+    $("sumToday").textContent=todayCount+" / 3";
+    var recordedDays=0, favCount=0;
+    Object.keys(days).forEach(function(date){
+      var any=false;
+      MEALS.forEach(function(m){
+        if(days[date][m.key].menu.trim()) any=true;
+        if(days[date][m.key].fav) favCount++;
+      });
+      if(any) recordedDays++;
+    });
+    $("sumDays").textContent=recordedDays;
+    var mon=mondayOf(todayISO()), weekCount=0;
+    for(var i=0;i<7;i++){
+      var d=days[addDaysISO(mon,i)];
+      if(d) MEALS.forEach(function(m){ if(d[m.key].menu.trim()) weekCount++; });
+    }
+    $("sumWeek").textContent=weekCount;
+    $("sumFav").textContent=favCount;
+  }
+
+  /* ---------- suggestion ---------- */
+  MEALS.forEach(function(m){
+    var b=document.createElement("button");
+    b.type="button"; b.textContent=m.name;
+    b.setAttribute("data-meal",m.key);
+    b.setAttribute("aria-pressed",m.key===suggestMeal?"true":"false");
+    b.addEventListener("click",function(){
+      suggestMeal=m.key;
+      els.suggestSeg.querySelectorAll("button").forEach(function(x){
+        x.setAttribute("aria-pressed",x.getAttribute("data-meal")===suggestMeal?"true":"false");
+      });
+    });
+    els.suggestSeg.appendChild(b);
+  });
+  function suggest(){
+    var list=SUGGESTIONS[suggestMeal];
+    var pick=list[Math.floor(Math.random()*list.length)];
+    if(list.length>1){
+      var guard=0;
+      while(lastSuggestion&&pick.menu===lastSuggestion.menu&&guard<10){
+        pick=list[Math.floor(Math.random()*list.length)]; guard++;
+      }
+    }
+    lastSuggestion={meal:suggestMeal,menu:pick.menu};
+    var mealName=MEALS.filter(function(m){ return m.key===suggestMeal; })[0].name;
+    els.suggestMenu.textContent=mealName+"は「"+pick.menu+"」はいかがですか？";
+    els.suggestWhy.textContent=pick.why;
+    els.suggestResult.classList.add("show");
+  }
+  $("suggestBtn").addEventListener("click",suggest);
+  $("suggestAgain").addEventListener("click",suggest);
+  $("suggestApply").addEventListener("click",function(){
+    if(!lastSuggestion) return;
+    var meal=dayOf(selected)[lastSuggestion.meal];
+    if(meal.menu.trim()&&meal.menu.trim()!==lastSuggestion.menu){
+      openModal("いま書かれている献立を、提案の献立に置き換えます。よろしいですか？","置き換える",applySuggestion);
+    }else applySuggestion();
+    function applySuggestion(){
+      var target=dayOf(selected)[lastSuggestion.meal];
+      target.menu=lastSuggestion.menu; target.example=false;
+      commit();
+      showToast("提案の献立を入れました",null);
+      $("dayPanel").scrollIntoView({behavior:"smooth",block:"start"});
+    }
+  });
+
+  /* ---------- week ---------- */
+  function renderWeek(){
+    els.weekRange.textContent=fmtShort(weekStart)+" 〜 "+fmtShort(addDaysISO(weekStart,6));
+    var html="";
+    for(var i=0;i<7;i++){
+      var date=addDaysISO(weekStart,i);
+      var d=days[date]||emptyDay();
+      html+='<button type="button" class="week-day'+(date===selected?" selected":"")+'" data-date="'+date+'">'
+        +'<span class="wd-date">'+fmtShort(date)+(date===todayISO()?' <span class="today-mark">今日</span>':"")+'</span>'
+        +MEALS.map(function(m){
+          var menu=d[m.key].menu.trim();
+          return '<span class="wd-meal"><strong>'+m.mark+'</strong> '+esc(menu||"―")+'</span>';
+        }).join("")
+        +'</button>';
+    }
+    els.week.innerHTML=html;
+  }
+  els.week.addEventListener("click",function(e){
+    var btn=e.target.closest(".week-day");
+    if(!btn) return;
+    selectDate(btn.getAttribute("data-date"));
+    $("dayPanel").scrollIntoView({behavior:"smooth",block:"start"});
+  });
+  $("prevWeek").addEventListener("click",function(){ weekStart=addDaysISO(weekStart,-7); renderWeek(); });
+  $("nextWeek").addEventListener("click",function(){ weekStart=addDaysISO(weekStart,7); renderWeek(); });
+
+  /* ---------- history ---------- */
+  var FILTERS=[
+    {key:"all",label:"すべて"},
+    {key:"breakfast",label:"朝ごはん"},
+    {key:"lunch",label:"昼ごはん"},
+    {key:"dinner",label:"晩ごはん"},
+    {key:"fav",label:"★ また作りたい"}
+  ];
+  FILTERS.forEach(function(f){
+    var b=document.createElement("button");
+    b.type="button"; b.className="filter-btn"; b.textContent=f.label;
+    b.setAttribute("data-filter",f.key);
+    b.setAttribute("aria-pressed",f.key===filter?"true":"false");
+    b.addEventListener("click",function(){
+      filter=f.key;
+      els.filters.querySelectorAll(".filter-btn").forEach(function(x){
+        x.setAttribute("aria-pressed",x.getAttribute("data-filter")===filter?"true":"false");
+      });
+      renderHistory();
+    });
+    els.filters.appendChild(b);
+  });
+  els.search.addEventListener("input",renderHistory);
+  function historyEntries(){
+    var q=els.search.value.trim();
+    var list=[];
+    Object.keys(days).sort().reverse().forEach(function(date){
+      MEALS.forEach(function(m){
+        var meal=days[date][m.key];
+        if(!meal.menu.trim()) return;
+        if(filter==="fav"&&!meal.fav) return;
+        if(["breakfast","lunch","dinner"].indexOf(filter)>=0&&m.key!==filter) return;
+        if(q&&meal.menu.indexOf(q)<0&&meal.memo.indexOf(q)<0) return;
+        list.push({date:date,meal:m,data:meal});
+      });
+    });
+    return list;
+  }
+  function renderHistory(){
+    var list=historyEntries();
+    var total=0;
+    Object.keys(days).forEach(function(date){
+      MEALS.forEach(function(m){ if(days[date][m.key].menu.trim()) total++; });
+    });
+    els.listCount.textContent=total===0?"":(list.length===total?"全部で "+total+" 件の食事記録":""+total+" 件のうち "+list.length+" 件を表示中");
+    if(total===0){
+      els.history.innerHTML='<div class="empty"><span class="big">まだ献立が記録されていません</span>上の欄に、今日の朝・昼・晩を書いてみましょう。</div>';
+      return;
+    }
+    if(list.length===0){
+      els.history.innerHTML='<div class="empty"><span class="big">当てはまる献立がありません</span>絞り込みや検索の言葉を変えてみてください。</div>';
+      return;
+    }
+    els.history.innerHTML=list.slice(0,60).map(function(e){
+      return '<button type="button" class="hist-item" data-date="'+e.date+'">'
+        +'<span class="hist-date">'+fmtShort(e.date)+'</span>'
+        +'<span class="hist-meal '+e.meal.key+'">'+e.meal.name+'</span>'
+        +'<span class="hist-menu">'+esc(e.data.menu)+'</span>'
+        +(e.data.fav?'<span class="hist-fav">★ また作りたい</span>':"")
+        +(e.data.memo.trim()?'<span class="hist-memo">メモ：'+esc(e.data.memo)+'</span>':"")
+        +'</button>';
+    }).join("")+(list.length>60?'<p class="list-count">新しい順に60件まで表示しています。検索すると古い記録も探せます。</p>':"");
+  }
+  els.history.addEventListener("click",function(e){
+    var btn=e.target.closest(".hist-item");
+    if(!btn) return;
+    selectDate(btn.getAttribute("data-date"));
+    $("dayPanel").scrollIntoView({behavior:"smooth",block:"start"});
+  });
+
+  /* ---------- toast ---------- */
+  var toastTimer=null, undoFn=null;
+  function showToast(msg,undo){
+    els.toastText.textContent=msg;
+    undoFn=undo;
+    els.toastUndo.style.display=undo?"":"none";
+    els.toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(function(){ els.toast.classList.remove("show"); },6000);
+  }
+  els.toastUndo.addEventListener("click",function(){
+    if(undoFn) undoFn();
+    undoFn=null;
+    els.toast.classList.remove("show");
+  });
+
+  /* ---------- modal ---------- */
+  var modalOkFn=null;
+  function openModal(text,okLabel,fn){
+    els.modalText.textContent=text;
+    els.modalOk.textContent=okLabel;
+    modalOkFn=fn;
+    els.modalBack.classList.add("show");
+    els.modalOk.focus();
+  }
+  function closeModal(){ els.modalBack.classList.remove("show"); modalOkFn=null; }
+  els.modalCancel.addEventListener("click",closeModal);
+  els.modalBack.addEventListener("click",function(e){ if(e.target===els.modalBack) closeModal(); });
+  els.modalOk.addEventListener("click",function(){ var fn=modalOkFn; closeModal(); if(fn) fn(); });
+
+  /* ---------- export / import ---------- */
+  function download(filename,content,type){
+    var blob=new Blob([content],{type:type});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement("a");
+    a.href=url; a.download=filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); },1000);
+  }
+  function csvCell(v){
+    var s=String(v==null?"":v);
+    return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+  }
+  $("csvBtn").addEventListener("click",function(){
+    var rows=[["日付","曜日","食事","献立","メモ","また作りたい"]];
+    Object.keys(days).sort().forEach(function(date){
+      MEALS.forEach(function(m){
+        var meal=days[date][m.key];
+        if(!meal.menu.trim()&&!meal.memo.trim()) return;
+        rows.push([date,WEEK[parseISO(date).getDay()],m.name,meal.menu,meal.memo,meal.fav?"★":""]);
+      });
+    });
+    download("献立記録_"+todayISO()+".csv",
+      "﻿"+rows.map(function(r){ return r.map(csvCell).join(","); }).join("\r\n"),
+      "text/csv;charset=utf-8");
+    showToast("CSVを書き出しました",null);
+  });
+  $("jsonBtn").addEventListener("click",function(){
+    download("献立記録_バックアップ_"+todayISO()+".json",
+      JSON.stringify({app:"day07-kondate",exportedAt:new Date().toISOString(),days:days},null,2),
+      "application/json");
+    showToast("JSONバックアップを保存しました",null);
+  });
+  var restoreFile=$("restoreFile");
+  $("restoreBtn").addEventListener("click",function(){ restoreFile.click(); });
+  restoreFile.addEventListener("change",function(){
+    var file=restoreFile.files&&restoreFile.files[0];
+    restoreFile.value="";
+    if(!file) return;
+    var reader=new FileReader();
+    reader.onload=function(){
+      var parsed;
+      try{ parsed=JSON.parse(String(reader.result)); }
+      catch(e){ showToast("このファイルは読み込めませんでした",null); return; }
+      var raw=parsed&&parsed.days?parsed.days:parsed;
+      var cleaned=normDays(raw);
+      var count=Object.keys(cleaned).length;
+      if(count===0){ showToast("このファイルは読み込めませんでした",null); return; }
+      openModal("バックアップの "+count+" 日分で、いまの記録 "+Object.keys(days).length+" 日分を置き換えます。よろしいですか？",
+        "置き換える",function(){
+          days=cleaned; save(days);
+          renderMealCards(); renderSummary(); renderWeek(); renderHistory(); renderExampleNote();
+          showToast("バックアップから復元しました",null);
+        });
+    };
+    reader.readAsText(file);
+  });
+
+  /* ---------- copy buttons ---------- */
+  document.querySelectorAll("[data-copy]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      copyText($(btn.getAttribute("data-copy")).textContent,"コピーしました");
+    });
+  });
+
+  renderDate();
+  renderSummary();
+  renderHistory();
+  renderExampleNote();
+})();
+</script>
+</body>
+</html>

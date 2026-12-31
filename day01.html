@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Day 01 今日のやることリスト</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root{
+        --bg:#eef4f1; --panel:#ffffff; --ink:#17302a; --sub:#5a6f68;
+        --line:#d5e2dc; --brand:#0e7a5f; --brand-dark:#0a5c48; --brand-soft:#e2f2ec;
+        --accent:#e8890c; --accent-soft:#fdf0dd; --danger:#c0392b; --danger-soft:#fbeae8;
+        --done:#8aa39a; --shadow:0 2px 10px rgba(16,60,48,.08);
+        --radius:16px;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#101a17; --panel:#1a2622; --ink:#e8f2ee; --sub:#a7bcb3;
+          --line:#2c3d37; --brand:#2bb48f; --brand-dark:#25a07e; --brand-soft:#17352c;
+          --accent:#f0a13c; --accent-soft:#3a2c15; --danger:#e5736a; --danger-soft:#3a201e;
+          --done:#7d948b; --shadow:0 2px 10px rgba(0,0,0,.35);
+        }
+      }
+      *{box-sizing:border-box}
+      html{-webkit-text-size-adjust:100%}
+      body{
+        margin:0; background:var(--bg); color:var(--ink);
+        font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic",Meiryo,sans-serif;
+        font-size:18px; line-height:1.6;
+      }
+      .wrap{max-width:880px;margin:0 auto;padding:20px 16px 48px}
+
+      /* ヘッダー */
+      header.hero{
+        background:var(--brand-dark); color:#fff; border-radius:20px;
+        padding:26px 28px 22px; box-shadow:var(--shadow);
+      }
+      .day-tag{
+        display:inline-block; background:rgba(255,255,255,.18); color:#fff;
+        font-size:15px; font-weight:700; letter-spacing:.08em;
+        padding:3px 14px; border-radius:999px; margin-bottom:10px;
+      }
+      h1{margin:0;font-size:clamp(30px,6vw,42px);line-height:1.25;font-weight:800}
+      .today-line{margin:8px 0 0;font-size:20px;font-weight:700}
+      .progress-area{margin-top:18px}
+      .progress-text{font-size:17px;font-weight:700;margin-bottom:8px}
+      .progress-bar{height:16px;background:rgba(255,255,255,.25);border-radius:999px;overflow:hidden}
+      .progress-fill{height:100%;width:0%;background:#ffd166;border-radius:999px;transition:width .35s ease}
+      @media (prefers-reduced-motion: reduce){ .progress-fill{transition:none} }
+
+      /* 日付切り替え */
+      .date-nav{
+        display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+        margin:20px 0 0;
+      }
+      .date-nav .spacer{flex:1}
+      .btn{
+        font:inherit;font-weight:700;border:2px solid var(--line);background:var(--panel);
+        color:var(--ink);border-radius:12px;padding:10px 18px;cursor:pointer;font-size:17px;
+      }
+      .btn:active{transform:translateY(1px)}
+      .btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+      .btn-primary{background:var(--brand);border-color:var(--brand);color:#fff;font-size:20px;padding:12px 28px}
+      .btn-primary:hover{background:var(--brand-dark)}
+      .btn-small{padding:7px 14px;font-size:16px;border-radius:10px}
+      .btn-danger{color:var(--danger);border-color:var(--danger);background:var(--panel)}
+      .btn-ghost-danger{color:var(--danger);border-color:transparent;background:transparent}
+      input[type="date"]{
+        font:inherit;font-size:17px;font-weight:700;color:var(--ink);
+        background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:8px 12px;
+      }
+
+      /* 入力フォーム */
+      section.card{
+        background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+        box-shadow:var(--shadow);padding:22px;margin-top:20px;
+      }
+      section.card h2{margin:0 0 14px;font-size:23px}
+      .form-grid{display:grid;grid-template-columns:1fr 150px 150px;gap:14px}
+      .field label{display:block;font-weight:700;font-size:16px;margin-bottom:6px}
+      .field input[type="text"],.field input[type="time"],.field select{
+        width:100%;font:inherit;font-size:19px;color:var(--ink);
+        background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:11px 14px;
+      }
+      .field .hint{font-size:14px;color:var(--sub);margin-top:4px}
+      .form-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px;align-items:center}
+      .quick{margin-top:18px;border-top:1px dashed var(--line);padding-top:14px}
+      .quick p{margin:0 0 10px;font-size:15px;color:var(--sub);font-weight:700}
+      .quick-chips{display:flex;flex-wrap:wrap;gap:10px}
+      .chip{
+        font:inherit;font-size:16px;font-weight:700;cursor:pointer;
+        background:var(--brand-soft);color:var(--brand-dark);border:2px solid transparent;
+        border-radius:999px;padding:8px 16px;
+      }
+      @media (prefers-color-scheme: dark){ .chip{color:var(--brand)} }
+      .chip:hover{border-color:var(--brand)}
+
+      /* フィルター */
+      .filter-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+      .filter-btn{
+        font:inherit;font-size:17px;font-weight:700;cursor:pointer;
+        border:2px solid var(--line);background:var(--panel);color:var(--sub);
+        border-radius:999px;padding:8px 20px;
+      }
+      .filter-btn[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+      .count-line{margin-left:auto;font-size:16px;color:var(--sub);font-weight:700}
+
+      /* リスト */
+      ul.task-list{list-style:none;margin:10px 0 0;padding:0}
+      li.task{
+        display:flex;align-items:flex-start;gap:14px;
+        padding:16px 6px;border-bottom:1px solid var(--line);
+      }
+      li.task:last-child{border-bottom:none}
+      .check-wrap{padding-top:2px}
+      input[type="checkbox"].big-check{
+        appearance:none;-webkit-appearance:none;width:36px;height:36px;margin:0;cursor:pointer;
+        border:3px solid var(--brand);border-radius:10px;background:var(--panel);
+        display:grid;place-content:center;flex:none;
+      }
+      input[type="checkbox"].big-check:checked{background:var(--brand)}
+      input[type="checkbox"].big-check:checked::after{
+        content:"";width:18px;height:10px;border-left:5px solid #fff;border-bottom:5px solid #fff;
+        transform:rotate(-45deg) translate(1px,-2px);
+      }
+      input[type="checkbox"].big-check:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+      .task-main{flex:1;min-width:0}
+      .task-title{font-size:21px;font-weight:700;line-height:1.45;word-break:break-word}
+      li.task.done .task-title{color:var(--done);text-decoration:line-through;text-decoration-thickness:2px}
+      .task-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;align-items:center}
+      .badge{font-size:14px;font-weight:700;border-radius:999px;padding:2px 12px}
+      .badge-time{background:var(--brand-soft);color:var(--brand-dark)}
+      @media (prefers-color-scheme: dark){ .badge-time{color:var(--brand)} }
+      .badge-important{background:var(--accent-soft);color:var(--accent)}
+      .badge-done{background:var(--brand-soft);color:var(--brand-dark)}
+      @media (prefers-color-scheme: dark){ .badge-done{color:var(--brand)} }
+      .task-note{font-size:16px;color:var(--sub);margin-top:4px;word-break:break-word}
+      .task-actions{display:flex;gap:6px;flex:none}
+      .icon-btn{
+        font:inherit;font-size:15px;font-weight:700;cursor:pointer;
+        border:2px solid var(--line);background:var(--panel);color:var(--ink);
+        border-radius:10px;padding:7px 12px;
+      }
+      .icon-btn.del{color:var(--danger)}
+      .empty{
+        text-align:center;color:var(--sub);padding:36px 10px;font-size:19px;font-weight:700;
+      }
+      .empty .sub{font-size:16px;font-weight:400;margin-top:6px}
+
+      /* データ管理 */
+      .data-grid{display:flex;flex-wrap:wrap;gap:12px}
+      .data-note{font-size:15px;color:var(--sub);margin:14px 0 0}
+      footer{margin-top:28px;text-align:center;color:var(--sub);font-size:15px}
+
+      /* モーダル・トースト */
+      .modal-backdrop{
+        position:fixed;inset:0;background:rgba(10,30,24,.55);
+        display:none;align-items:center;justify-content:center;padding:20px;z-index:50;
+      }
+      .modal-backdrop.open{display:flex}
+      .modal{
+        background:var(--panel);color:var(--ink);border-radius:18px;max-width:440px;width:100%;
+        padding:26px;box-shadow:0 12px 40px rgba(0,0,0,.3);
+      }
+      .modal h3{margin:0 0 10px;font-size:22px}
+      .modal p{margin:0 0 20px;font-size:17px}
+      .modal-actions{display:flex;gap:12px;flex-wrap:wrap}
+      .modal-actions .btn{flex:1}
+      .toast{
+        position:fixed;left:50%;bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+        transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;
+        background:var(--ink);color:var(--bg);font-weight:700;font-size:17px;
+        padding:13px 24px;border-radius:999px;z-index:60;transition:opacity .25s,transform .25s;
+        max-width:calc(100vw - 32px);text-align:center;
+      }
+      .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+      @media (prefers-reduced-motion: reduce){ .toast{transition:none} }
+
+      @media (max-width:640px){
+        body{font-size:17px}
+        .wrap{padding:14px 12px 40px}
+        header.hero{padding:22px 20px 18px}
+        section.card{padding:18px 16px}
+        .form-grid{grid-template-columns:1fr 1fr}
+        .field-wide{grid-column:1 / -1}
+        .btn-primary{width:100%}
+        .form-actions .btn{flex:1}
+        li.task{gap:10px}
+        .task-title{font-size:20px}
+        .task-actions{flex-direction:column}
+        .count-line{margin-left:0;width:100%}
+        .data-grid .btn{flex:1 1 44%}
+      }
+      @media print{
+        .date-nav,.quick,.form-actions,.filter-row,.task-actions,#data-card,footer,.toast{display:none !important}
+        body{background:#fff}
+        section.card,header.hero{box-shadow:none}
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="hero">
+        <span class="day-tag">100日アプリ開発チャレンジ ｜ Day 01</span>
+        <h1>今日のやることリスト</h1>
+        <p class="today-line" id="todayLine"></p>
+        <div class="progress-area">
+          <div class="progress-text" id="progressText">まだ予定がありません</div>
+          <div class="progress-bar" role="progressbar" aria-label="完了の進み具合" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+      </header>
+
+      <nav class="date-nav" aria-label="日付の切り替え">
+        <button type="button" class="btn" id="prevDayBtn">◀ 前の日</button>
+        <button type="button" class="btn" id="todayBtn">今日</button>
+        <button type="button" class="btn" id="nextDayBtn">次の日 ▶</button>
+        <span class="spacer"></span>
+        <label for="dateInput" style="font-weight:700">日付</label>
+        <input type="date" id="dateInput" />
+      </nav>
+
+      <section class="card" aria-labelledby="addHeading">
+        <h2 id="addHeading">やることを追加</h2>
+        <form id="taskForm">
+          <div class="form-grid">
+            <div class="field field-wide">
+              <label for="titleInput">やること</label>
+              <input type="text" id="titleInput" placeholder="例：やまとくんのお散歩" maxlength="120" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="timeInput">時刻（任意）</label>
+              <input type="time" id="timeInput" />
+            </div>
+            <div class="field">
+              <label for="priorityInput">重要度</label>
+              <select id="priorityInput">
+                <option value="normal">ふつう</option>
+                <option value="important">★ 大事</option>
+              </select>
+            </div>
+            <div class="field field-wide" style="grid-column:1 / -1">
+              <label for="noteInput">メモ（任意）</label>
+              <input type="text" id="noteInput" placeholder="例：リードと水を忘れずに" maxlength="200" autocomplete="off" />
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="submitBtn">＋ 追加する</button>
+            <button type="button" class="btn" id="cancelEditBtn" hidden>編集をやめる</button>
+          </div>
+        </form>
+        <div class="quick">
+          <p>よくある予定は、タップですぐ追加できます</p>
+          <div class="quick-chips" id="quickChips"></div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="listHeading">
+        <h2 id="listHeading">予定の一覧</h2>
+        <div class="filter-row" role="group" aria-label="表示の切り替え">
+          <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">すべて</button>
+          <button type="button" class="filter-btn" data-filter="todo" aria-pressed="false">まだ</button>
+          <button type="button" class="filter-btn" data-filter="done" aria-pressed="false">終わった</button>
+          <span class="count-line" id="countLine"></span>
+        </div>
+        <ul class="task-list" id="taskList"></ul>
+        <div class="empty" id="emptyState" hidden>
+          <div id="emptyTitle">この日の予定はまだありません</div>
+          <div class="sub">上の欄に入力して「追加する」を押してください。</div>
+        </div>
+        <div class="form-actions" id="clearArea" hidden>
+          <button type="button" class="btn btn-ghost-danger" id="clearDoneBtn">終わった予定をまとめて消す</button>
+        </div>
+      </section>
+
+      <section class="card" id="data-card" aria-labelledby="dataHeading">
+        <h2 id="dataHeading">データの保存とバックアップ</h2>
+        <div class="data-grid">
+          <button type="button" class="btn" id="csvBtn">CSVで書き出す</button>
+          <button type="button" class="btn" id="jsonBtn">JSONバックアップ</button>
+          <button type="button" class="btn" id="importBtn">JSONから復元</button>
+          <input type="file" id="importFile" accept=".json,application/json" hidden />
+        </div>
+        <p class="data-note">
+          予定はこの端末のブラウザ内（LocalStorage）に自動で保存されます。
+          スマホとパソコンでは共有されないため、大事な記録はときどきJSONバックアップを取ってください。
+        </p>
+      </section>
+
+      <footer>100日アプリ開発チャレンジ Day 01 ｜ Muse × HTML × JavaScript</footer>
+    </div>
+
+    <div class="modal-backdrop" id="modalBackdrop">
+      <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalBody">
+        <h3 id="modalTitle">確認</h3>
+        <p id="modalBody"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn" id="modalCancel">やめる</button>
+          <button type="button" class="btn btn-danger" id="modalOk">実行する</button>
+        </div>
+      </div>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      (function () {
+        "use strict";
+        var STORAGE_KEY = "day01_todo_v1";
+        var QUICK_ITEMS = ["やまとくんのお散歩", "買い物", "YouTube撮影", "YouTube編集", "お薬", "掃除", "洗濯", "クレアの点検"];
+        var WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
+
+        var tasks = loadTasks();
+        var viewDate = todayStr();
+        var filter = "all";
+        var editingId = null;
+        var modalAction = null;
+        var toastTimer = null;
+
+        var el = {};
+        ["todayLine","progressText","progressBar","progressFill","dateInput","prevDayBtn","todayBtn","nextDayBtn",
+         "taskForm","titleInput","timeInput","priorityInput","noteInput","submitBtn","cancelEditBtn","quickChips",
+         "taskList","emptyState","emptyTitle","countLine","clearArea","clearDoneBtn","csvBtn","jsonBtn","importBtn",
+         "importFile","modalBackdrop","modalTitle","modalBody","modalCancel","modalOk","toast","addHeading"]
+          .forEach(function (id) { el[id] = document.getElementById(id); });
+
+        function pad(n) { return (n < 10 ? "0" : "") + n; }
+        function dateToStr(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+        function todayStr() { return dateToStr(new Date()); }
+        function parseDate(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+        function shiftDate(s, days) { var d = parseDate(s); d.setDate(d.getDate() + days); return dateToStr(d); }
+        function formatDateJa(s) {
+          var d = parseDate(s);
+          return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日（" + WEEKDAYS[d.getDay()] + "）";
+        }
+        function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+        function loadTasks() {
+          try {
+            var raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return [];
+            var data = JSON.parse(raw);
+            if (!Array.isArray(data)) return [];
+            return data.filter(function (t) { return t && typeof t.title === "string" && typeof t.date === "string"; });
+          } catch (e) { return []; }
+        }
+        function saveTasks() {
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); }
+          catch (e) { showToast("保存できませんでした。ブラウザの設定をご確認ください。"); }
+        }
+
+        function dayTasks() {
+          return tasks.filter(function (t) { return t.date === viewDate; }).sort(function (a, b) {
+            if (a.done !== b.done) return a.done ? 1 : -1;
+            var ta = a.time || "99:99", tb = b.time || "99:99";
+            if (ta !== tb) return ta < tb ? -1 : 1;
+            return (a.createdAt || 0) - (b.createdAt || 0);
+          });
+        }
+
+        function render() {
+          var isToday = viewDate === todayStr();
+          el.todayLine.textContent = (isToday ? "今日は " : "") + formatDateJa(viewDate) + (isToday ? " です" : " の予定");
+          el.dateInput.value = viewDate;
+
+          var list = dayTasks();
+          var doneCount = list.filter(function (t) { return t.done; }).length;
+          var pct = list.length ? Math.round(doneCount / list.length * 100) : 0;
+          el.progressFill.style.width = pct + "%";
+          el.progressBar.setAttribute("aria-valuenow", String(pct));
+          if (!list.length) el.progressText.textContent = "まだ予定がありません";
+          else if (doneCount === list.length) el.progressText.textContent = "全部終わりました！おつかれさまでした（" + doneCount + " / " + list.length + "）";
+          else el.progressText.textContent = list.length + "件中 " + doneCount + "件 終わりました（あと" + (list.length - doneCount) + "件）";
+
+          el.countLine.textContent = list.length ? ("全" + list.length + "件 ・ 終了 " + doneCount + "件") : "";
+
+          var visible = list.filter(function (t) {
+            return filter === "all" || (filter === "done" ? t.done : !t.done);
+          });
+
+          el.taskList.innerHTML = "";
+          visible.forEach(function (t) { el.taskList.appendChild(taskRow(t)); });
+
+          var showEmpty = visible.length === 0;
+          el.emptyState.hidden = !showEmpty;
+          if (showEmpty) {
+            el.emptyTitle.textContent = list.length === 0
+              ? "この日の予定はまだありません"
+              : (filter === "done" ? "終わった予定はまだありません" : "残っている予定はありません。全部終わりました！");
+          }
+          el.clearArea.hidden = doneCount === 0;
+        }
+
+        function taskRow(t) {
+          var li = document.createElement("li");
+          li.className = "task" + (t.done ? " done" : "");
+
+          var checkWrap = document.createElement("div");
+          checkWrap.className = "check-wrap";
+          var check = document.createElement("input");
+          check.type = "checkbox";
+          check.className = "big-check";
+          check.checked = !!t.done;
+          check.setAttribute("aria-label", "「" + t.title + "」を" + (t.done ? "未完了に戻す" : "完了にする"));
+          check.addEventListener("change", function () {
+            t.done = check.checked;
+            t.doneAt = t.done ? new Date().toISOString() : null;
+            saveTasks(); render();
+            if (t.done) showToast("「" + t.title + "」が終わりました");
+          });
+          checkWrap.appendChild(check);
+          li.appendChild(checkWrap);
+
+          var main = document.createElement("div");
+          main.className = "task-main";
+          var title = document.createElement("div");
+          title.className = "task-title";
+          title.textContent = t.title;
+          main.appendChild(title);
+
+          var meta = document.createElement("div");
+          meta.className = "task-meta";
+          if (t.time) meta.appendChild(badge("badge-time", "🕐 " + t.time));
+          if (t.priority === "important") meta.appendChild(badge("badge-important", "★ 大事"));
+          if (t.done) meta.appendChild(badge("badge-done", "✓ 終わった"));
+          if (meta.childNodes.length) main.appendChild(meta);
+
+          if (t.note) {
+            var note = document.createElement("div");
+            note.className = "task-note";
+            note.textContent = t.note;
+            main.appendChild(note);
+          }
+          li.appendChild(main);
+
+          var actions = document.createElement("div");
+          actions.className = "task-actions";
+          var editBtn = document.createElement("button");
+          editBtn.type = "button"; editBtn.className = "icon-btn"; editBtn.textContent = "編集";
+          editBtn.setAttribute("aria-label", "「" + t.title + "」を編集");
+          editBtn.addEventListener("click", function () { startEdit(t); });
+          var delBtn = document.createElement("button");
+          delBtn.type = "button"; delBtn.className = "icon-btn del"; delBtn.textContent = "削除";
+          delBtn.setAttribute("aria-label", "「" + t.title + "」を削除");
+          delBtn.addEventListener("click", function () {
+            confirmAction("予定を消しますか？", "「" + t.title + "」を削除します。元に戻せません。", "削除する", function () {
+              tasks = tasks.filter(function (x) { return x.id !== t.id; });
+              if (editingId === t.id) cancelEdit();
+              saveTasks(); render(); showToast("削除しました");
+            });
+          });
+          actions.appendChild(editBtn);
+          actions.appendChild(delBtn);
+          li.appendChild(actions);
+          return li;
+        }
+
+        function badge(cls, text) {
+          var s = document.createElement("span");
+          s.className = "badge " + cls;
+          s.textContent = text;
+          return s;
+        }
+
+        function addTask(title, time, priority, note) {
+          tasks.push({
+            id: uid(), date: viewDate, title: title, time: time || "",
+            priority: priority || "normal", note: note || "",
+            done: false, createdAt: Date.now(), doneAt: null
+          });
+          saveTasks(); render();
+        }
+
+        function startEdit(t) {
+          editingId = t.id;
+          el.titleInput.value = t.title;
+          el.timeInput.value = t.time || "";
+          el.priorityInput.value = t.priority || "normal";
+          el.noteInput.value = t.note || "";
+          el.submitBtn.textContent = "更新する";
+          el.cancelEditBtn.hidden = false;
+          el.addHeading.textContent = "予定を編集";
+          el.titleInput.focus();
+          el.titleInput.scrollIntoView({ block: "center" });
+        }
+        function cancelEdit() {
+          editingId = null;
+          el.taskForm.reset();
+          el.submitBtn.textContent = "＋ 追加する";
+          el.cancelEditBtn.hidden = true;
+          el.addHeading.textContent = "やることを追加";
+        }
+
+        el.taskForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var title = el.titleInput.value.trim();
+          if (!title) { showToast("やることを入力してください"); el.titleInput.focus(); return; }
+          if (editingId) {
+            var t = tasks.filter(function (x) { return x.id === editingId; })[0];
+            if (t) {
+              t.title = title; t.time = el.timeInput.value;
+              t.priority = el.priorityInput.value; t.note = el.noteInput.value.trim();
+              saveTasks();
+            }
+            cancelEdit(); render(); showToast("更新しました");
+          } else {
+            addTask(title, el.timeInput.value, el.priorityInput.value, el.noteInput.value.trim());
+            el.taskForm.reset();
+            el.titleInput.focus();
+            showToast("追加しました");
+          }
+        });
+        el.cancelEditBtn.addEventListener("click", cancelEdit);
+
+        QUICK_ITEMS.forEach(function (name) {
+          var chip = document.createElement("button");
+          chip.type = "button"; chip.className = "chip"; chip.textContent = "＋ " + name;
+          chip.addEventListener("click", function () {
+            addTask(name, "", "normal", "");
+            showToast("「" + name + "」を追加しました");
+          });
+          el.quickChips.appendChild(chip);
+        });
+
+        document.querySelectorAll(".filter-btn").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            filter = btn.getAttribute("data-filter");
+            document.querySelectorAll(".filter-btn").forEach(function (b) {
+              b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+            });
+            render();
+          });
+        });
+
+        function setViewDate(s) { viewDate = s; cancelEdit(); render(); }
+        el.prevDayBtn.addEventListener("click", function () { setViewDate(shiftDate(viewDate, -1)); });
+        el.nextDayBtn.addEventListener("click", function () { setViewDate(shiftDate(viewDate, 1)); });
+        el.todayBtn.addEventListener("click", function () { setViewDate(todayStr()); });
+        el.dateInput.addEventListener("change", function () { if (el.dateInput.value) setViewDate(el.dateInput.value); });
+
+        el.clearDoneBtn.addEventListener("click", function () {
+          var n = dayTasks().filter(function (t) { return t.done; }).length;
+          confirmAction("終わった予定を消しますか？",
+            formatDateJa(viewDate) + "の終わった予定 " + n + "件を削除します。元に戻せません。",
+            "まとめて消す", function () {
+              tasks = tasks.filter(function (t) { return !(t.date === viewDate && t.done); });
+              saveTasks(); render(); showToast("終わった予定を消しました");
+            });
+        });
+
+        /* 確認モーダル */
+        function confirmAction(title, body, okLabel, action) {
+          el.modalTitle.textContent = title;
+          el.modalBody.textContent = body;
+          el.modalOk.textContent = okLabel;
+          modalAction = action;
+          el.modalBackdrop.classList.add("open");
+          el.modalCancel.focus();
+        }
+        function closeModal() { el.modalBackdrop.classList.remove("open"); modalAction = null; }
+        el.modalCancel.addEventListener("click", closeModal);
+        el.modalOk.addEventListener("click", function () { var a = modalAction; closeModal(); if (a) a(); });
+        el.modalBackdrop.addEventListener("click", function (e) { if (e.target === el.modalBackdrop) closeModal(); });
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape" && el.modalBackdrop.classList.contains("open")) closeModal();
+        });
+
+        function showToast(msg) {
+          el.toast.textContent = msg;
+          el.toast.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { el.toast.classList.remove("show"); }, 2400);
+        }
+
+        /* 書き出し・復元 */
+        function download(filename, content, type) {
+          var blob = new Blob([content], { type: type });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url; a.download = filename;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        }
+        function csvCell(v) {
+          var s = String(v == null ? "" : v);
+          return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+        }
+        el.csvBtn.addEventListener("click", function () {
+          if (!tasks.length) { showToast("書き出す予定がまだありません"); return; }
+          var rows = [["日付", "時刻", "やること", "重要度", "状態", "メモ"]];
+          tasks.slice().sort(function (a, b) {
+            return (a.date + (a.time || "")) < (b.date + (b.time || "")) ? -1 : 1;
+          }).forEach(function (t) {
+            rows.push([t.date, t.time || "", t.title,
+              t.priority === "important" ? "大事" : "ふつう",
+              t.done ? "終わった" : "まだ", t.note || ""]);
+          });
+          var csv = "﻿" + rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n");
+          download("やることリスト_" + todayStr() + ".csv", csv, "text/csv;charset=utf-8");
+          showToast("CSVを書き出しました");
+        });
+        el.jsonBtn.addEventListener("click", function () {
+          var payload = {
+            app: "day01-todo", version: 1,
+            exportedAt: new Date().toISOString(), tasks: tasks
+          };
+          download("やることリスト_バックアップ_" + todayStr() + ".json",
+            JSON.stringify(payload, null, 2), "application/json");
+          showToast("JSONバックアップを保存しました");
+        });
+        el.importBtn.addEventListener("click", function () { el.importFile.click(); });
+        el.importFile.addEventListener("change", function () {
+          var file = el.importFile.files[0];
+          el.importFile.value = "";
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function () {
+            try {
+              var data = JSON.parse(String(reader.result));
+              var imported = Array.isArray(data) ? data : data.tasks;
+              if (!Array.isArray(imported)) throw new Error("bad format");
+              imported = imported.filter(function (t) {
+                return t && typeof t.title === "string" && typeof t.date === "string";
+              }).map(function (t) {
+                return {
+                  id: t.id || uid(), date: t.date, title: t.title, time: t.time || "",
+                  priority: t.priority === "important" ? "important" : "normal",
+                  note: t.note || "", done: !!t.done,
+                  createdAt: t.createdAt || Date.now(), doneAt: t.doneAt || null
+                };
+              });
+              confirmAction("バックアップから復元しますか？",
+                "いまの予定 " + tasks.length + "件を、ファイルの " + imported.length + "件に置き換えます。",
+                "復元する", function () {
+                  tasks = imported; cancelEdit(); saveTasks(); render();
+                  showToast(imported.length + "件を復元しました");
+                });
+            } catch (e) {
+              showToast("読み込めませんでした。JSONファイルをご確認ください。");
+            }
+          };
+          reader.readAsText(file);
+        });
+
+        render();
+      })();
+    </script>
+  </body>
+</html>
