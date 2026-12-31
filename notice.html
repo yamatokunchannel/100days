@@ -23,7 +23,7 @@
 <body>
 <header><h1>ご利用前に必ずお読みください</h1></header>
 <main>
-  <a class="back" href="index.html">← アプリ一覧に戻る</a>
+  <a class="back backlink" href="index.html">← 戻る</a>
 
   <section>
     <h2>ご利用上の注意</h2>
@@ -39,7 +39,12 @@
       <li>健康に関するアプリは、記録・整理を目的としたものです。診断や治療、服薬の判断には使わず、医師・薬剤師にご相談ください。</li>
       <li>アプリの内容は、予告なく変更・公開停止する場合があります。</li>
     </ul>
-    <p class="warn">上記にご同意いただける場合のみ、アプリをご利用ください。</p>
+    <p class="warn">上記にご同意いただける場合のみ、アプリをご利用ください。<br>
+      「はい、同意します」を押さない限り、アプリはご利用いただけません。一度「はい、同意します」を押せば、2回目以降はこの確認なしにそのままご利用いただけます（同じパソコン・スマホ、同じブラウザの場合）。</p>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:16px;">
+      <button type="button" id="agreeBtn" style="flex:1;min-width:200px;background:#2e9e4f;color:#fff;font-size:20px;font-weight:bold;border:none;border-radius:14px;padding:18px;cursor:pointer;">はい、同意します</button>
+      <button type="button" id="disagreeBtn" style="flex:1;min-width:200px;background:#888;color:#fff;font-size:20px;font-weight:bold;border:none;border-radius:14px;padding:18px;cursor:pointer;">いいえ、同意しません</button>
+    </div>
   </section>
 
   <section>
@@ -80,8 +85,23 @@
     ※ 同じパソコン・同じブラウザで開く必要があります。ブラウザを変えると記録は見えなくなります。</p>
   </section>
 
-  <a class="back" href="index.html">← アプリ一覧に戻る</a>
+  <a class="back backlink" href="index.html">← 戻る</a>
 </main>
 <footer>やまとくんChannel<br>100日アプリ開発チャレンジ</footer>
+<script>
+(function(){
+  var params=new URLSearchParams(location.search);
+  var from=params.get("from")||"";
+  if(!/^(index|day\d{2})\.html$/.test(from)) from="index.html";
+  document.querySelectorAll(".backlink").forEach(function(a){a.href=from;});
+  document.getElementById("agreeBtn").addEventListener("click",function(){
+    try{localStorage.setItem("100days-consent","yes");}catch(e){}
+    location.href=from;
+  });
+  document.getElementById("disagreeBtn").addEventListener("click",function(){
+    location.href="https://www.yahoo.co.jp/";
+  });
+})();
+</script>
 </body>
 </html>
