@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Day 22 旅費計算アプリ</title>
+<script>
+/* 同意確認：公開先GitHub PagesのWeb版でのみ。file:・プレビューでは確認しない */
+(function(){
+  try{
+    if(location.hostname==="yamatokunchannel.github.io" && localStorage.getItem("100days-consent")!=="yes"){
+      location.replace("https://yamatokunchannel.github.io/100days/notice.html?from=day22.html");
+    }
+  }catch(e){}
+})();
+</script>
+<style>
+  :root{
+    --bg:#fdf3e7; --bg2:#fde8d7; --card:#ffffff; --ink:#26303b; --sub:#6b7684;
+    --line:#f0ddc9; --accent:#e8590c; --accent2:#f08c00; --teal:#0b7285;
+    --red:#d92b2b; --shadow:0 10px 28px rgba(160,80,20,.14);
+    --input-bg:#fffaf3;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#171a24; --bg2:#1d1a2b; --card:#232736; --ink:#f2f0ea; --sub:#aab2c0;
+      --line:#3a405a; --accent:#ff922b; --accent2:#ffa94d; --teal:#3bc9db;
+      --red:#ff6b6b; --shadow:0 10px 28px rgba(0,0,0,.45); --input-bg:#1b1f2e;
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; color:var(--ink); font-size:18px; line-height:1.6;
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic","Noto Sans JP",sans-serif;
+    background:linear-gradient(180deg,var(--bg2),var(--bg) 420px);
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input,select{font:inherit}
+  button{cursor:pointer}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 16px 56px}
+
+  /* ---------- ヘッダー ---------- */
+  header.hero{
+    position:relative; overflow:hidden; color:#fff; text-align:center;
+    padding:26px 16px 118px;
+    background:linear-gradient(180deg,#2b3a67 0%,#7b4b94 34%,#e56b6f 62%,#f6a45c 84%,#ffd29d 100%);
+  }
+  header.hero .sun{
+    position:absolute; left:50%; bottom:52px; width:118px; height:118px; margin-left:-59px;
+    border-radius:50%; background:radial-gradient(circle,#fff3bf 0%,#ffd43b 55%,#ffa94d 100%);
+    box-shadow:0 0 60px 22px rgba(255,212,59,.55);
+  }
+  header.hero svg.scene{position:absolute; left:0; right:0; bottom:0; width:100%; height:118px; display:block}
+  .notice-btn{
+    position:relative; z-index:3; display:inline-flex; align-items:center; gap:8px;
+    min-height:52px; padding:10px 22px; border-radius:999px;
+    background:var(--red); color:#fff; font-weight:700; font-size:17px; text-decoration:none;
+    box-shadow:0 6px 18px rgba(0,0,0,.35); border:2px solid rgba(255,255,255,.85);
+  }
+  .day-badge{
+    position:relative; z-index:2; display:inline-block; margin-top:22px;
+    background:rgba(255,255,255,.18); border:1.5px solid rgba(255,255,255,.65);
+    padding:4px 18px; border-radius:999px; font-weight:700; letter-spacing:.14em; font-size:16px;
+    text-shadow:0 1px 4px rgba(0,0,0,.35);
+  }
+  h1{
+    position:relative; z-index:2; margin:10px 0 4px; font-size:clamp(38px,8vw,60px);
+    font-weight:900; letter-spacing:.03em; text-shadow:0 3px 14px rgba(60,20,60,.55); line-height:1.2;
+  }
+  .hero-sub{position:relative; z-index:2; margin:0; font-size:clamp(17px,3.6vw,21px); font-weight:700; text-shadow:0 2px 8px rgba(60,20,60,.6)}
+
+  /* ---------- 共通カード ---------- */
+  .card{background:var(--card); border:1px solid var(--line); border-radius:22px; box-shadow:var(--shadow); padding:24px}
+  h2{margin:0 0 6px; font-size:26px; font-weight:900}
+  h2 .h-ico{margin-right:6px}
+  .card-note{margin:0 0 18px; color:var(--sub); font-size:16px}
+
+  .stats{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:-64px 0 22px; position:relative; z-index:4}
+  .stat{background:var(--card); border:1px solid var(--line); border-radius:20px; box-shadow:var(--shadow); padding:16px 10px; text-align:center}
+  .stat .s-label{font-size:15px; font-weight:700; color:var(--sub)}
+  .stat .s-value{font-size:clamp(22px,5vw,32px); font-weight:900; color:var(--accent); line-height:1.3; word-break:break-all}
+  .stat:nth-child(2) .s-value{color:var(--teal)}
+  .stat:nth-child(3) .s-value{color:#862e9c}
+  @media (prefers-color-scheme: dark){ .stat:nth-child(3) .s-value{color:#da77f2} }
+
+  .layout{display:grid; grid-template-columns:1.15fr .85fr; gap:22px; align-items:start}
+  @media (max-width:860px){ .layout{grid-template-columns:1fr} .stats{grid-template-columns:repeat(3,1fr); gap:8px} }
+  @media (max-width:520px){
+    .stat .s-value{font-size:20px; white-space:nowrap}
+    .stat .s-label{font-size:14px}
+    .day-badge{font-size:14px; letter-spacing:.06em; padding:4px 14px}
+  }
+
+  label.f-label{display:block; font-weight:800; margin:16px 0 6px; font-size:18px}
+  label.f-label:first-of-type{margin-top:0}
+  input[type="text"],input[type="date"],input[type="number"]{
+    width:100%; min-height:58px; padding:10px 16px; font-size:20px; color:var(--ink);
+    background:var(--input-bg); border:2px solid var(--line); border-radius:14px; outline:none;
+  }
+  input:focus{border-color:var(--accent2)}
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+  @media (max-width:520px){ .row2{grid-template-columns:1fr} }
+  .days-chip{margin-top:10px; font-weight:800; color:var(--teal); font-size:18px}
+
+  .cost-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:4px}
+  @media (max-width:520px){ .cost-grid{grid-template-columns:1fr} }
+  .cost{border:2px solid var(--line); border-radius:18px; padding:14px; background:var(--input-bg)}
+  .cost .c-head{display:flex; align-items:center; gap:10px; font-weight:900; font-size:19px; margin-bottom:8px}
+  .cost .c-ico{font-size:30px; line-height:1}
+  .cost .c-input{display:flex; align-items:center; gap:8px}
+  .cost input{flex:1; min-width:0; text-align:right; font-weight:800; font-size:23px; background:var(--card)}
+  .cost .yen{font-weight:800; font-size:19px}
+  .cost.wide{grid-column:1/-1}
+
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    min-height:58px; padding:12px 24px; border-radius:16px; border:none;
+    font-size:20px; font-weight:900; text-decoration:none;
+  }
+  .btn-primary{background:linear-gradient(135deg,var(--accent2),var(--accent)); color:#fff; box-shadow:0 8px 20px rgba(232,89,12,.35); width:100%; font-size:23px; min-height:66px}
+  .btn-ghost{background:var(--card); color:var(--ink); border:2px solid var(--line)}
+  .btn-teal{background:var(--teal); color:#fff}
+  .btn-danger{background:#e03131; color:#fff}
+  .btn-row{display:flex; gap:12px; flex-wrap:wrap; margin-top:18px}
+  .btn-row .btn{flex:1; min-width:150px}
+  .editing-banner{display:none; background:#fff3bf; color:#7a5200; border:2px solid #ffd43b; border-radius:14px; padding:12px 16px; font-weight:800; margin-bottom:16px}
+  @media (prefers-color-scheme: dark){ .editing-banner{background:#3d3410; color:#ffe066} }
+  .editing-banner.show{display:block}
+
+  /* ---------- 合計パネル ---------- */
+  .summary{position:sticky; top:16px; overflow:hidden; padding:0}
+  @media (max-width:860px){ .summary{position:static} }
+  .sum-head{background:linear-gradient(135deg,#0b7285,#1971c2); color:#fff; padding:22px 24px 18px; text-align:center}
+  .sum-head .sum-label{font-weight:800; letter-spacing:.12em; font-size:16px; opacity:.92}
+  .sum-total{font-size:clamp(40px,9vw,56px); font-weight:900; line-height:1.2; text-shadow:0 2px 10px rgba(0,0,0,.3); word-break:break-all}
+  .sum-body{padding:20px 24px 24px}
+  .per-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  .per{border-radius:16px; padding:14px 8px; text-align:center; background:var(--input-bg); border:1.5px solid var(--line)}
+  .per .p-label{font-size:15px; font-weight:800; color:var(--sub)}
+  .per .p-value{font-size:clamp(21px,5vw,28px); font-weight:900; word-break:break-all}
+  .per.day .p-value{color:var(--accent)} .per.person .p-value{color:#862e9c}
+  @media (prefers-color-scheme: dark){ .per.person .p-value{color:#da77f2} }
+  .per.wide{grid-column:1/-1} .per.wide .p-value{color:var(--teal)}
+
+  .bars{margin-top:20px; display:grid; gap:12px}
+  .bar-row .bar-top{display:flex; justify-content:space-between; gap:10px; font-weight:800; font-size:17px}
+  .bar-row .bar-amt{white-space:nowrap}
+  .bar-track{height:20px; border-radius:999px; background:var(--line); overflow:hidden; margin-top:4px}
+  .bar-fill{height:100%; border-radius:999px; width:0%; transition:width .35s ease}
+  @media (prefers-reduced-motion: reduce){ .bar-fill{transition:none} html{scroll-behavior:auto} }
+
+  /* ---------- 一覧 ---------- */
+  .list-head{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:34px 0 6px}
+  .list-head h2{font-size:28px}
+  .trip-list{display:grid; gap:16px; margin-top:14px}
+  .trip{padding:20px 22px}
+  .trip-top{display:flex; justify-content:space-between; align-items:flex-start; gap:14px; flex-wrap:wrap}
+  .trip-name{font-size:23px; font-weight:900; margin:0; word-break:break-word}
+  .trip-meta{color:var(--sub); font-size:16px; font-weight:700; margin-top:2px}
+  .ex-badge{display:inline-block; background:#ffe066; color:#7a5200; font-size:14px; font-weight:900; border-radius:999px; padding:2px 12px; margin-left:8px; vertical-align:middle}
+  .trip-total{text-align:right}
+  .trip-total .t-num{font-size:32px; font-weight:900; color:var(--accent); line-height:1.2; word-break:break-all}
+  .trip-total .t-per{font-size:15px; color:var(--sub); font-weight:800}
+  .stack{display:flex; height:18px; border-radius:999px; overflow:hidden; background:var(--line); margin:14px 0 10px}
+  .stack span{display:block; height:100%}
+  .legend{display:flex; flex-wrap:wrap; gap:8px 18px; font-size:16px; font-weight:700}
+  .legend .dot{display:inline-block; width:14px; height:14px; border-radius:4px; margin-right:6px; vertical-align:-2px}
+  .trip-actions{display:flex; gap:10px; margin-top:16px; flex-wrap:wrap}
+  .trip-actions .btn{min-height:52px; font-size:18px; padding:8px 20px; flex:1; min-width:120px}
+  .empty{text-align:center; padding:40px 20px; color:var(--sub); font-weight:700; font-size:19px}
+  .empty .e-ico{font-size:52px; display:block; margin-bottom:8px}
+
+  .data-card{margin-top:30px}
+  .data-btns{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px}
+  .data-btns .btn{min-height:60px; font-size:18px}
+  .help{margin-top:16px; color:var(--sub); font-size:16px}
+  footer{text-align:center; color:var(--sub); font-size:15px; margin-top:36px; font-weight:700}
+
+  /* ---------- モーダル・トースト ---------- */
+  .modal-back{position:fixed; inset:0; background:rgba(20,16,30,.55); display:none; align-items:center; justify-content:center; padding:18px; z-index:50}
+  .modal-back.show{display:flex}
+  .modal{background:var(--card); color:var(--ink); border-radius:22px; padding:26px; max-width:460px; width:100%; box-shadow:0 20px 50px rgba(0,0,0,.4)}
+  .modal h3{margin:0 0 10px; font-size:23px; font-weight:900}
+  .modal p{margin:0 0 20px; font-size:18px}
+  .modal .btn-row{margin-top:0}
+  #toast{
+    position:fixed; left:50%; bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,80px); background:#26303b; color:#fff; font-weight:800; font-size:18px;
+    padding:14px 26px; border-radius:999px; box-shadow:0 12px 30px rgba(0,0,0,.35);
+    opacity:0; transition:all .3s ease; z-index:60; max-width:92vw; text-align:center; pointer-events:none;
+  }
+  #toast.show{transform:translate(-50%,0); opacity:1}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <a class="notice-btn" href="https://yamatokunchannel.github.io/100days/notice.html?from=day22.html">⚠️ ご利用前に必ずお読みください</a>
+  <div><span class="day-badge">100日アプリ開発チャレンジ ｜ DAY 22</span></div>
+  <h1>🧾 旅費計算アプリ</h1>
+  <p class="hero-sub">高速代・ガソリン代・宿泊費を入れるだけ。<br>旅の合計がひと目でわかります 🚐💨</p>
+  <div class="sun" aria-hidden="true"></div>
+  <svg class="scene" viewBox="0 0 1200 118" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0,118 L0,78 L180,30 L330,72 L520,18 L700,66 L880,26 L1040,70 L1200,40 L1200,118 Z" fill="#3b4a6b" opacity="0.85"/>
+    <path d="M0,118 L0,96 L240,58 L470,92 L720,54 L960,90 L1200,64 L1200,118 Z" fill="#22304a"/>
+    <path d="M0,118 L1200,118 L1200,108 Q600,92 0,108 Z" fill="#16223a"/>
+  </svg>
+</header>
+
+<main class="wrap">
+
+  <section class="stats" aria-label="全体の集計">
+    <div class="stat"><div class="s-label">🚐 記録した旅</div><div class="s-value" id="statCount">0件</div></div>
+    <div class="stat"><div class="s-label">💰 全旅費の合計</div><div class="s-value" id="statSum">0円</div></div>
+    <div class="stat"><div class="s-label">📊 1旅の平均</div><div class="s-value" id="statAvg">0円</div></div>
+  </section>
+
+  <div class="layout">
+    <!-- 入力 -->
+    <section class="card" id="formCard" aria-label="旅費の入力">
+      <h2><span class="h-ico">✏️</span>旅費を入力</h2>
+      <p class="card-note">金額を入れると、右（スマホでは下）の合計がその場で変わります。</p>
+      <div class="editing-banner" id="editingBanner">✏️ 編集中です。直したら「この内容で更新する」を押してください。</div>
+
+      <label class="f-label" for="fName">🏷️ 旅の名前</label>
+      <input type="text" id="fName" placeholder="例：伊豆・海辺の旅" maxlength="60">
+
+      <div class="row2">
+        <div>
+          <label class="f-label" for="fStart">📅 出発日</label>
+          <input type="date" id="fStart">
+        </div>
+        <div>
+          <label class="f-label" for="fEnd">🏁 帰着日</label>
+          <input type="date" id="fEnd">
+        </div>
+      </div>
+      <div class="days-chip" id="daysChip"></div>
+
+      <label class="f-label" for="fPeople">👥 人数（人）</label>
+      <input type="number" id="fPeople" min="1" max="99" step="1" value="2" inputmode="numeric">
+
+      <label class="f-label">💴 費用の内訳（円）</label>
+      <div class="cost-grid" id="costGrid"></div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="saveBtn" type="button">💾 この旅を保存する</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" id="newBtn" type="button">🆕 新しい旅（入力を空に）</button>
+        <button class="btn btn-ghost" id="cancelEditBtn" type="button" style="display:none">↩️ 編集をやめる</button>
+      </div>
+    </section>
+
+    <!-- 合計 -->
+    <section class="card summary" aria-label="合計の表示">
+      <div class="sum-head">
+        <div class="sum-label">💰 旅費の合計</div>
+        <div class="sum-total" id="sumTotal">0円</div>
+      </div>
+      <div class="sum-body">
+        <div class="per-grid">
+          <div class="per day"><div class="p-label">📅 1日あたり</div><div class="p-value" id="perDay">0円</div></div>
+          <div class="per person"><div class="p-label">👤 1人あたり</div><div class="p-value" id="perPerson">0円</div></div>
+          <div class="per wide"><div class="p-label">👤📅 1人・1日あたり</div><div class="p-value" id="perPersonDay">0円</div></div>
+        </div>
+        <div class="bars" id="bars"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 一覧 -->
+  <div class="list-head">
+    <h2>🗂️ 保存した旅の一覧</h2>
+    <button class="btn btn-ghost" id="delExamplesBtn" type="button" style="display:none;min-height:52px;font-size:17px">🧹 例を一括削除</button>
+  </div>
+  <div class="trip-list" id="tripList"></div>
+
+  <!-- データ -->
+  <section class="card data-card" aria-label="データの書き出しと読み込み">
+    <h2><span class="h-ico">📦</span>データの保存・引っ越し</h2>
+    <p class="card-note">記録はこの端末の中に自動で保存されます。機種変更や万一のときのために、ときどき書き出しておくと安心です。</p>
+    <div class="data-btns">
+      <button class="btn btn-teal" id="csvBtn" type="button">📄 CSVを書き出す</button>
+      <button class="btn btn-teal" id="jsonOutBtn" type="button">💾 JSONバックアップを書き出す</button>
+      <button class="btn btn-ghost" id="jsonInBtn" type="button">📥 JSONバックアップを読み込む</button>
+      <input type="file" id="jsonFile" accept=".json,application/json" style="display:none">
+    </div>
+    <p class="help">CSVは表計算ソフト（Excelなど）で開けます。JSON読み込みをすると、いまの記録は読み込んだ内容に置き換わります（置き換える前に確認が出ます）。</p>
+  </section>
+
+  <footer>Day 22 旅費計算アプリ ｜ 100日アプリ開発チャレンジ 🚐</footer>
+</main>
+
+<div class="modal-back" id="modalBack" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <h3 id="modalTitle">確認</h3>
+    <p id="modalText"></p>
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="modalCancel" type="button">やめる</button>
+      <button class="btn btn-danger" id="modalOk" type="button">はい</button>
+    </div>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+  var KEY = "100days-day22-ryohi-v1";
+  var CATS = [
+    {key:"highway", label:"高速代",     icon:"🛣️", color:"#e8590c"},
+    {key:"fuel",    label:"ガソリン代", icon:"⛽",  color:"#f08c00"},
+    {key:"stay",    label:"宿泊費",     icon:"🏕️", color:"#0b7285"},
+    {key:"food",    label:"食費",       icon:"🍜",  color:"#2f9e44"},
+    {key:"other",   label:"その他",     icon:"🎁",  color:"#862e9c"}
+  ];
+
+  function $(id){ return document.getElementById(id); }
+  function yen(n){ return Math.round(n).toLocaleString("ja-JP") + "円"; }
+  function num(v){ var n = parseFloat(String(v).replace(/[^0-9.\-]/g,"")); return isFinite(n) && n>0 ? n : 0; }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+  function todayStr(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+  function fmtDate(s){
+    if(!s) return "";
+    var p=s.split("-"); if(p.length!==3) return s;
+    return p[0]+"年"+Number(p[1])+"月"+Number(p[2])+"日";
+  }
+  function tripDays(t){
+    if(t.start && t.end){
+      var a=new Date(t.start+"T00:00:00"), b=new Date(t.end+"T00:00:00");
+      var d=Math.round((b-a)/86400000)+1;
+      if(d>=1) return d;
+    }
+    return 1;
+  }
+  function tripTotal(t){ var s=0; CATS.forEach(function(c){ s+=num(t.costs[c.key]); }); return s; }
+
+  /* ---------- 保存・読み込み ---------- */
+  var trips = null;
+  try{
+    var raw = localStorage.getItem(KEY);
+    if(raw !== null){ var parsed = JSON.parse(raw); if(Array.isArray(parsed)) trips = parsed; }
+  }catch(e){ trips = null; }
+  if(trips === null){
+    trips = [
+      {id:"ex1", example:true, name:"例：伊豆・海辺の旅", start:"2026-11-14", end:"2026-11-16", people:2,
+       costs:{highway:8420, fuel:12300, stay:6600, food:9800, other:2500}},
+      {id:"ex2", example:true, name:"例：山の温泉・1泊旅", start:"2026-12-05", end:"2026-12-06", people:2,
+       costs:{highway:3640, fuel:5800, stay:4000, food:7200, other:1200}}
+    ];
+    save();
+  }
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(trips)); }catch(e){}
+  }
+
+  /* ---------- 費用入力欄を作る ---------- */
+  var grid = $("costGrid");
+  CATS.forEach(function(c,i){
+    var div=document.createElement("div");
+    div.className="cost"+(i===CATS.length-1?" wide":"");
+    div.innerHTML =
+      '<div class="c-head"><span class="c-ico">'+c.icon+'</span><span style="color:'+c.color+'">'+c.label+'</span></div>'+
+      '<div class="c-input"><input type="number" min="0" step="1" inputmode="numeric" placeholder="0" id="cost-'+c.key+'" aria-label="'+c.label+'（円）"><span class="yen">円</span></div>';
+    grid.appendChild(div);
+  });
+
+  /* ---------- 割合バー ---------- */
+  var barsEl=$("bars"), barFills={}, barAmts={};
+  CATS.forEach(function(c){
+    var row=document.createElement("div"); row.className="bar-row";
+    row.innerHTML =
+      '<div class="bar-top"><span>'+c.icon+' '+c.label+'</span><span class="bar-amt" id="amt-'+c.key+'">0円（0%）</span></div>'+
+      '<div class="bar-track"><div class="bar-fill" id="fill-'+c.key+'" style="background:'+c.color+'"></div></div>';
+    barsEl.appendChild(row);
+    barFills[c.key]=row.querySelector(".bar-fill");
+    barAmts[c.key]=row.querySelector(".bar-amt");
+  });
+
+  /* ---------- フォームの読み取り・表示更新 ---------- */
+  var editingId = null;
+  function readForm(){
+    var costs={};
+    CATS.forEach(function(c){ costs[c.key]=Math.round(num($("cost-"+c.key).value)); });
+    var people=Math.max(1, Math.min(99, Math.round(num($("fPeople").value))||1));
+    return {
+      name:$("fName").value.trim(),
+      start:$("fStart").value, end:$("fEnd").value,
+      people:people, costs:costs
+    };
+  }
+  function updateSummary(){
+    var t=readForm(), total=tripTotal(t), days=tripDays(t);
+    $("sumTotal").textContent=yen(total);
+    $("perDay").textContent=yen(total/days);
+    $("perPerson").textContent=yen(total/t.people);
+    $("perPersonDay").textContent=yen(total/days/t.people);
+    CATS.forEach(function(c){
+      var v=num(t.costs[c.key]);
+      var pct= total>0 ? Math.round(v/total*100) : 0;
+      barFills[c.key].style.width=pct+"%";
+      barAmts[c.key].textContent=yen(v)+"（"+pct+"%）";
+    });
+    var chip="";
+    if(t.start && t.end){
+      if(t.end < t.start){ chip="⚠️ 帰着日が出発日より前になっています。日付を確かめてください。"; }
+      else{
+        var nights=days-1;
+        chip="🗓️ "+days+"日間"+(nights>0?"（"+nights+"泊"+days+"日）":"（日帰り）")+"・"+t.people+"人 の旅として計算しています";
+      }
+    }
+    $("daysChip").textContent=chip;
+  }
+  ["fName","fStart","fEnd","fPeople"].forEach(function(id){
+    $(id).addEventListener("input",updateSummary);
+    $(id).addEventListener("change",updateSummary);
+  });
+  CATS.forEach(function(c){ $("cost-"+c.key).addEventListener("input",updateSummary); });
+
+  function clearForm(){
+    editingId=null;
+    $("fName").value=""; $("fStart").value=todayStr(); $("fEnd").value=todayStr(); $("fPeople").value=2;
+    CATS.forEach(function(c){ $("cost-"+c.key).value=""; });
+    $("editingBanner").classList.remove("show");
+    $("cancelEditBtn").style.display="none";
+    $("saveBtn").textContent="💾 この旅を保存する";
+    updateSummary();
+  }
+
+  /* ---------- 一覧・集計 ---------- */
+  function render(){
+    var sorted=trips.slice().sort(function(a,b){
+      return String(b.start||"").localeCompare(String(a.start||""));
+    });
+    var sum=0; trips.forEach(function(t){ sum+=tripTotal(t); });
+    $("statCount").textContent=trips.length+"件";
+    $("statSum").textContent=yen(sum);
+    $("statAvg").textContent=yen(trips.length? sum/trips.length : 0);
+    $("delExamplesBtn").style.display = trips.some(function(t){return t.example;}) ? "" : "none";
+
+    var list=$("tripList"); list.innerHTML="";
+    if(!sorted.length){
+      list.innerHTML='<div class="card empty"><span class="e-ico">🚐</span>まだ旅の記録がありません。<br>上の入力欄に旅費を入れて「この旅を保存する」を押してください。</div>';
+      return;
+    }
+    sorted.forEach(function(t){
+      var total=tripTotal(t), days=tripDays(t), people=Math.max(1,t.people||1);
+      var card=document.createElement("article"); card.className="card trip";
+      var stack="", legend="";
+      CATS.forEach(function(c){
+        var v=num(t.costs[c.key]);
+        if(total>0 && v>0) stack+='<span style="background:'+c.color+';width:'+(v/total*100)+'%"></span>';
+        legend+='<span><span class="dot" style="background:'+c.color+'"></span>'+c.icon+' '+c.label+' '+yen(v)+'</span>';
+      });
+      var meta=fmtDate(t.start)+(t.end && t.end!==t.start ? " 〜 "+fmtDate(t.end) : "")+
+               "　・　"+(days>1?(days-1)+"泊"+days+"日":"日帰り")+"　・　"+people+"人";
+      card.innerHTML=
+        '<div class="trip-top"><div>'+
+          '<h3 class="trip-name">'+esc(t.name||"無題の旅")+(t.example?'<span class="ex-badge">例</span>':"")+'</h3>'+
+          '<div class="trip-meta">🗓️ '+esc(meta)+'</div>'+
+        '</div><div class="trip-total">'+
+          '<div class="t-num">'+yen(total)+'</div>'+
+          '<div class="t-per">1日あたり '+yen(total/days)+' ／ 1人あたり '+yen(total/people)+'</div>'+
+        '</div></div>'+
+        '<div class="stack" aria-hidden="true">'+stack+'</div>'+
+        '<div class="legend">'+legend+'</div>'+
+        '<div class="trip-actions">'+
+          '<button class="btn btn-teal" type="button" data-act="edit">✏️ 編集する</button>'+
+          '<button class="btn btn-ghost" type="button" data-act="copy">📋 複製する</button>'+
+          '<button class="btn btn-ghost" type="button" data-act="del">🗑️ 削除する</button>'+
+        '</div>';
+      card.querySelector('[data-act="edit"]').addEventListener("click",function(){ startEdit(t); });
+      card.querySelector('[data-act="copy"]').addEventListener("click",function(){
+        var c=JSON.parse(JSON.stringify(t));
+        c.id="t"+Date.now(); c.example=false; c.name=(t.name||"無題の旅")+"（コピー）";
+        trips.push(c); save(); render(); toast("📋 複製しました");
+      });
+      card.querySelector('[data-act="del"]').addEventListener("click",function(){
+        confirmModal("この旅を削除しますか？","「"+(t.name||"無題の旅")+"」（"+yen(total)+"）を削除します。元に戻せません。","削除する",function(){
+          trips=trips.filter(function(x){return x.id!==t.id;});
+          if(editingId===t.id) clearForm();
+          save(); render(); toast("🗑️ 削除しました");
+        });
+      });
+      list.appendChild(card);
+    });
+  }
+
+  function startEdit(t){
+    editingId=t.id;
+    $("fName").value=t.name||""; $("fStart").value=t.start||""; $("fEnd").value=t.end||t.start||"";
+    $("fPeople").value=t.people||2;
+    CATS.forEach(function(c){ $("cost-"+c.key).value=num(t.costs[c.key])||""; });
+    $("editingBanner").classList.add("show");
+    $("cancelEditBtn").style.display="";
+    $("saveBtn").textContent="💾 この内容で更新する";
+    updateSummary();
+    $("formCard").scrollIntoView({behavior:"smooth",block:"start"});
+    toast("✏️ 「"+(t.name||"無題の旅")+"」を編集中です");
+  }
+
+  /* ---------- ボタン ---------- */
+  $("saveBtn").addEventListener("click",function(){
+    var t=readForm();
+    if(t.start && t.end && t.end<t.start){ toast("⚠️ 帰着日が出発日より前です。日付を直してください"); return; }
+    if(!t.name) t.name="無題の旅";
+    if(editingId){
+      for(var i=0;i<trips.length;i++){
+        if(trips[i].id===editingId){
+          t.id=editingId; t.example=!!trips[i].example; trips[i]=t; break;
+        }
+      }
+      save(); render(); clearForm(); toast("💾 更新しました");
+    }else{
+      t.id="t"+Date.now(); t.example=false;
+      trips.push(t); save(); render(); clearForm(); toast("💾 「"+t.name+"」を保存しました");
+    }
+  });
+  $("newBtn").addEventListener("click",function(){ clearForm(); $("fName").focus(); });
+  $("cancelEditBtn").addEventListener("click",function(){ clearForm(); toast("↩️ 編集をやめました"); });
+  $("delExamplesBtn").addEventListener("click",function(){
+    var n=trips.filter(function(t){return t.example;}).length;
+    confirmModal("例を一括削除しますか？","「例」と付いた旅 "+n+"件を削除します。ご自身で保存した旅は残ります。","削除する",function(){
+      trips=trips.filter(function(t){return !t.example;});
+      save(); render(); toast("🧹 例を削除しました");
+    });
+  });
+
+  /* ---------- CSV / JSON ---------- */
+  function download(filename, text, type){
+    var blob=new Blob([text],{type:type});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement("a");
+    a.href=url; a.download=filename; document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); },400);
+  }
+  function csvCell(v){ return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'; }
+  $("csvBtn").addEventListener("click",function(){
+    if(!trips.length){ toast("⚠️ 書き出す記録がありません"); return; }
+    var head=["旅の名前","出発日","帰着日","日数","人数"].concat(CATS.map(function(c){return c.label+"（円）";}))
+             .concat(["合計（円）","1日あたり（円）","1人あたり（円）"]);
+    var lines=[head.map(csvCell).join(",")];
+    trips.slice().sort(function(a,b){return String(a.start||"").localeCompare(String(b.start||""));})
+    .forEach(function(t){
+      var total=tripTotal(t), days=tripDays(t), people=Math.max(1,t.people||1);
+      var row=[t.name||"",t.start||"",t.end||"",days,people]
+        .concat(CATS.map(function(c){return Math.round(num(t.costs[c.key]));}))
+        .concat([Math.round(total),Math.round(total/days),Math.round(total/people)]);
+      lines.push(row.map(csvCell).join(","));
+    });
+    download("旅費計算_Day22.csv","\uFEFF"+lines.join("\r\n"),"text/csv;charset=utf-8");
+    toast("📄 CSVを書き出しました");
+  });
+  $("jsonOutBtn").addEventListener("click",function(){
+    var data={app:"Day22 旅費計算アプリ",version:1,exportedAt:new Date().toISOString(),trips:trips};
+    download("旅費計算_Day22_バックアップ.json",JSON.stringify(data,null,2),"application/json");
+    toast("💾 JSONバックアップを書き出しました");
+  });
+  $("jsonInBtn").addEventListener("click",function(){ $("jsonFile").click(); });
+  $("jsonFile").addEventListener("change",function(ev){
+    var file=ev.target.files && ev.target.files[0];
+    ev.target.value="";
+    if(!file) return;
+    var reader=new FileReader();
+    reader.onload=function(){
+      var imported=null;
+      try{
+        var data=JSON.parse(String(reader.result));
+        var arr=Array.isArray(data) ? data : data.trips;
+        if(Array.isArray(arr)){
+          imported=arr.filter(function(t){return t && typeof t==="object" && t.costs;}).map(function(t,i){
+            var costs={};
+            CATS.forEach(function(c){ costs[c.key]=Math.round(num(t.costs[c.key])); });
+            return {id:String(t.id||("t"+Date.now()+"_"+i)), example:!!t.example,
+                    name:String(t.name||"無題の旅"), start:String(t.start||""), end:String(t.end||t.start||""),
+                    people:Math.max(1,Math.round(num(t.people))||1), costs:costs};
+          });
+        }
+      }catch(e){ imported=null; }
+      if(!imported){ toast("⚠️ このファイルは読み込めませんでした"); return; }
+      confirmModal("記録を置き換えますか？",
+        "読み込んだ旅 "+imported.length+"件で、いまの記録 "+trips.length+"件をすべて置き換えます。元に戻せません。",
+        "置き換える",function(){
+          trips=imported; save(); render(); clearForm(); toast("📥 "+imported.length+"件を読み込みました");
+        });
+    };
+    reader.readAsText(file);
+  });
+
+  /* ---------- モーダル・トースト ---------- */
+  var modalCb=null;
+  function confirmModal(title,text,okLabel,cb){
+    $("modalTitle").textContent=title;
+    $("modalText").textContent=text;
+    $("modalOk").textContent=okLabel;
+    modalCb=cb;
+    $("modalBack").classList.add("show");
+    $("modalCancel").focus();
+  }
+  function closeModal(){ $("modalBack").classList.remove("show"); modalCb=null; }
+  $("modalCancel").addEventListener("click",closeModal);
+  $("modalOk").addEventListener("click",function(){ var cb=modalCb; closeModal(); if(cb) cb(); });
+  $("modalBack").addEventListener("click",function(ev){ if(ev.target===this) closeModal(); });
+
+  var toastTimer=null;
+  function toast(msg){
+    var el=$("toast"); el.textContent=msg; el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(function(){ el.classList.remove("show"); },2600);
+  }
+
+  /* ---------- 初期表示 ---------- */
+  clearForm();
+  render();
+})();
+</script>
+</body>
+</html>

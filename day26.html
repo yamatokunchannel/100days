@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Day 26 車中泊電力計算</title>
+<script>
+  // 同意確認：公開サイト（GitHub Pages）のWeb版でのみ行います。
+  // ファイルとして保存したもの（file:）や手元の確認用表示では確認しません。
+  if ((location.protocol === "http:" || location.protocol === "https:") &&
+      location.hostname === "yamatokunchannel.github.io") {
+    var agreed = null;
+    try { agreed = localStorage.getItem("100days-consent"); } catch (e) {}
+    if (agreed !== "yes") {
+      location.replace("https://yamatokunchannel.github.io/100days/notice.html?from=day26.html");
+    }
+  }
+</script>
+<style>
+  :root{
+    --bg:#fdf3e7; --card:#ffffff; --ink:#22303a; --sub:#5b6b76;
+    --line:#ead9c4; --sea:#0b5e7a; --sea-soft:#e0f0f5;
+    --sun:#e86a33; --sun-soft:#fdeee3; --gold:#d9930d; --gold-soft:#fdf3d7;
+    --green:#1e8a4c; --green-soft:#e2f4e8; --red:#c62828; --red-soft:#fdecec;
+    --btn:#ffffff; --input:#fffdf9;
+    --shadow:0 6px 22px rgba(120,70,20,.14);
+    --shadow-sm:0 2px 8px rgba(120,70,20,.12);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#131a20; --card:#1e2830; --ink:#f2ece2; --sub:#a9b6bf;
+      --line:#37434c; --sea:#5ec2dd; --sea-soft:#17323d;
+      --sun:#fb9a5c; --sun-soft:#3d2a1a; --gold:#fbbf24; --gold-soft:#3a3018;
+      --green:#4ade80; --green-soft:#173527; --red:#ef5350; --red-soft:#3d2727;
+      --btn:#27333c; --input:#182027;
+      --shadow:0 6px 22px rgba(0,0,0,.45);
+      --shadow-sm:0 2px 8px rgba(0,0,0,.4);
+    }
+  }
+  *{box-sizing:border-box}
+  html{font-size:18px}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic",Meiryo,sans-serif;
+    line-height:1.6;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .wrap{max-width:860px;margin:0 auto;padding:14px 14px 48px}
+  button{font-family:inherit;cursor:pointer}
+  input,select{font-family:inherit}
+  .notice-btn{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    background:linear-gradient(135deg,#d32f2f,#b71c1c);color:#fff;
+    font-size:1.05rem;font-weight:700;text-decoration:none;text-align:center;
+    padding:14px 16px;border-radius:16px;min-height:56px;
+    box-shadow:0 4px 14px rgba(183,28,28,.35);margin-bottom:14px;
+  }
+  .hero{
+    position:relative;overflow:hidden;border-radius:26px;color:#fff;
+    background:linear-gradient(160deg,#083b5c 0%,#0b5e7a 34%,#c7512f 72%,#e86a33 88%,#f7b733 100%);
+    padding:30px 24px 34px;box-shadow:var(--shadow);margin-bottom:18px;
+  }
+  .hero::after{
+    content:"";position:absolute;left:0;right:0;bottom:-2px;height:64px;
+    background:
+      radial-gradient(ellipse 90% 100% at 12% 115%, rgba(6,40,60,.55) 60%, transparent 61%),
+      radial-gradient(ellipse 80% 100% at 88% 120%, rgba(6,40,60,.45) 60%, transparent 61%);
+    pointer-events:none;
+  }
+  .hero .sun{
+    position:absolute;right:34px;top:26px;width:74px;height:74px;border-radius:50%;
+    background:radial-gradient(circle at 40% 40%,#fff3c4,#ffd54f 55%,#ffb300);
+    box-shadow:0 0 44px 14px rgba(255,183,77,.55);
+  }
+  .day-badge{
+    display:inline-block;background:rgba(255,255,255,.22);border:2px solid rgba(255,255,255,.65);
+    color:#fff;font-weight:800;font-size:.95rem;letter-spacing:.08em;
+    padding:4px 16px;border-radius:999px;margin-bottom:12px;position:relative;z-index:1;
+  }
+  .hero h1{
+    margin:0;font-size:2.35rem;line-height:1.25;font-weight:900;position:relative;z-index:1;
+    text-shadow:0 3px 12px rgba(0,0,0,.35);
+  }
+  .hero p{margin:10px 0 0;font-size:1.08rem;font-weight:600;position:relative;z-index:1;
+    text-shadow:0 2px 8px rgba(0,0,0,.4);max-width:34em}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:22px;
+    padding:22px;box-shadow:var(--shadow-sm);margin-bottom:18px;
+  }
+  .card h2{margin:0 0 6px;font-size:1.35rem;font-weight:900}
+  .card .lead{margin:0 0 16px;color:var(--sub);font-size:.98rem}
+  .result-card{border:2px solid var(--sun);box-shadow:var(--shadow)}
+  .big-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 6px}
+  .big-box{border-radius:18px;padding:16px 10px 12px;text-align:center}
+  .big-box .label{font-size:.92rem;font-weight:800;line-height:1.4;min-height:2.6em;
+    display:flex;align-items:center;justify-content:center}
+  .big-box .num{font-size:2.15rem;font-weight:900;line-height:1.15;word-break:break-all}
+  .big-box .unit{font-size:1rem;font-weight:800}
+  .big-box .sub-note{font-size:.82rem;color:var(--sub);margin-top:2px}
+  .box-sun{background:var(--sun-soft)} .box-sun .num{color:var(--sun)}
+  .box-sea{background:var(--sea-soft)} .box-sea .num{color:var(--sea)}
+  .box-green{background:var(--green-soft)} .box-green .num{color:var(--green)}
+  .gauge-wrap{margin-top:16px}
+  .gauge-label{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    font-weight:800;font-size:.98rem;margin-bottom:6px}
+  .gauge{height:30px;border-radius:999px;background:var(--line);overflow:hidden;position:relative}
+  .gauge-fill{height:100%;border-radius:999px;width:0%;
+    background:linear-gradient(90deg,#2ea36b,#7ac74f);transition:width .4s ease}
+  .gauge-fill.warn{background:linear-gradient(90deg,#f0a13a,#f7b733)}
+  .gauge-fill.over{background:linear-gradient(90deg,#d32f2f,#e86a33)}
+  .verdict{margin-top:12px;font-size:1.12rem;font-weight:900;text-align:center;
+    padding:12px;border-radius:14px;background:var(--gold-soft);color:var(--ink)}
+  .disclaimer{margin:14px 0 0;color:var(--sub);font-size:.92rem;text-align:center}
+  .mode-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+  .mode-btn{
+    min-height:60px;border-radius:16px;border:3px solid var(--line);background:var(--btn);
+    color:var(--ink);font-size:1.05rem;font-weight:800;padding:10px;
+  }
+  .mode-btn.active{border-color:var(--sea);background:var(--sea-soft);color:var(--sea)}
+  .field-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .field label{display:block;font-weight:800;margin-bottom:6px;font-size:1rem}
+  .field .hint{color:var(--sub);font-size:.86rem;margin-top:4px}
+  .field input,.field select{
+    width:100%;min-height:58px;font-size:1.2rem;font-weight:700;color:var(--ink);
+    background:var(--input);border:2px solid var(--line);border-radius:14px;padding:10px 14px;
+  }
+  .field input:focus,.field select:focus{outline:3px solid var(--gold);border-color:var(--gold)}
+  .battery-result{
+    margin-top:16px;background:var(--sea-soft);border-radius:16px;padding:14px 18px;
+    font-size:1.05rem;font-weight:700;text-align:center;
+  }
+  .battery-result b{color:var(--sea);font-size:1.45rem;font-weight:900}
+  .preset-row{display:flex;flex-wrap:wrap;gap:9px;margin:4px 0 18px}
+  .preset-btn{
+    min-height:50px;border-radius:999px;border:2px solid var(--gold);
+    background:var(--gold-soft);color:var(--ink);font-size:.98rem;font-weight:800;padding:8px 16px;
+  }
+  .form-grid{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+  .form-grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:14px}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    min-height:58px;border-radius:16px;border:none;font-size:1.1rem;font-weight:900;
+    padding:12px 22px;text-decoration:none;
+  }
+  .btn-main{background:linear-gradient(135deg,#e86a33,#d9531e);color:#fff;width:100%;
+    box-shadow:0 5px 16px rgba(217,83,30,.35);margin-top:18px}
+  .btn-sea{background:linear-gradient(135deg,#0b7a99,#0b5e7a);color:#fff}
+  .btn-plain{background:var(--btn);color:var(--ink);border:2px solid var(--line)}
+  .btn-danger{background:var(--red-soft);color:var(--red);border:2px solid var(--red)}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .btn-row .btn{flex:1 1 200px}
+  .form-msg{display:none;margin-top:14px;padding:12px 16px;border-radius:14px;
+    background:var(--red-soft);color:var(--red);font-weight:800}
+  .form-msg.show{display:block}
+  .item{
+    border:2px solid var(--line);border-radius:18px;padding:16px 18px;margin-bottom:12px;
+    background:var(--card);
+  }
+  .item-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .item-name{font-size:1.25rem;font-weight:900}
+  .ex-badge{background:var(--gold);color:#fff;font-size:.82rem;font-weight:900;
+    padding:2px 12px;border-radius:999px}
+  .item-wh{margin-left:auto;font-size:1.5rem;font-weight:900;color:var(--sun);white-space:nowrap}
+  .item-wh small{font-size:.9rem;font-weight:800}
+  .item-detail{color:var(--sub);font-weight:700;margin-top:2px}
+  .share-bar{height:14px;border-radius:999px;background:var(--line);overflow:hidden;margin:10px 0 4px}
+  .share-fill{height:100%;border-radius:999px;
+    background:linear-gradient(90deg,#0b7a99,#2ea36b)}
+  .item-btns{display:flex;gap:10px;margin-top:12px}
+  .item-btns button{flex:1;min-height:52px;border-radius:14px;font-size:1.02rem;font-weight:900}
+  .edit-btn{background:var(--sea-soft);color:var(--sea);border:2px solid var(--sea)}
+  .del-btn{background:var(--red-soft);color:var(--red);border:2px solid var(--red)}
+  .empty{text-align:center;color:var(--sub);font-weight:700;padding:26px 10px;font-size:1.05rem}
+  .list-total{
+    display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;
+    background:var(--sun-soft);border-radius:16px;padding:14px 18px;
+    font-weight:900;font-size:1.08rem;margin-top:4px;
+  }
+  .list-total b{color:var(--sun);font-size:1.35rem}
+  .howto{margin:0;padding-left:1.3em}
+  .howto li{margin-bottom:8px}
+  .foot-note{text-align:center;color:var(--sub);font-size:.92rem;margin-top:6px}
+  .modal-back{
+    display:none;position:fixed;inset:0;background:rgba(20,25,30,.55);z-index:50;
+    align-items:center;justify-content:center;padding:18px;
+  }
+  .modal-back.show{display:flex}
+  .modal{background:var(--card);color:var(--ink);border-radius:22px;padding:26px;
+    max-width:440px;width:100%;box-shadow:var(--shadow)}
+  .modal p{font-size:1.12rem;font-weight:800;margin:0 0 20px;line-height:1.6}
+  .modal .btn-row{margin-top:0}
+  .toast{
+    position:fixed;left:50%;bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translateX(-50%) translateY(20px);background:#22303a;color:#fff;
+    font-weight:800;font-size:1.02rem;padding:14px 26px;border-radius:999px;
+    opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:60;
+    max-width:92vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3);
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media (max-width:620px){
+    html{font-size:17px}
+    .hero h1{font-size:1.95rem}
+    .hero{padding-bottom:56px}
+    .hero .sun{width:40px;height:40px;right:16px;top:auto;bottom:8px}
+    .day-badge{font-size:.82rem;padding:4px 12px}
+    .big-grid{grid-template-columns:1fr;gap:10px}
+    .big-box .label{min-height:0}
+    .big-box .num{font-size:2.5rem}
+    .field-grid,.form-grid,.form-grid3{grid-template-columns:1fr}
+    .item-wh{margin-left:0}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <a class="notice-btn" href="https://yamatokunchannel.github.io/100days/notice.html?from=day26.html">⚠️ ご利用前に必ずお読みください</a>
+
+  <header class="hero">
+    <div class="sun" aria-hidden="true"></div>
+    <span class="day-badge">🚐 100日アプリ開発チャレンジ Day 26</span>
+    <h1>🔋 車中泊電力計算</h1>
+    <p>バッテリーの容量と家電の消費電力から、「あと何時間・何日使えるか」を大きく分かりやすく計算します。</p>
+  </header>
+
+  <section class="card result-card" aria-label="計算結果">
+    <h2>⚡ 計算結果</h2>
+    <p class="lead">下のバッテリー設定と家電リストを変えると、すぐに計算し直します。</p>
+    <div class="big-grid">
+      <div class="big-box box-sun">
+        <div class="label">🌅 1日の消費電力量</div>
+        <div class="num"><span id="resDailyWh">0</span><span class="unit"> Wh/日</span></div>
+        <div class="sub-note">家電ぜんぶの1日分</div>
+      </div>
+      <div class="big-box box-sea">
+        <div class="label">⏰ 使える時間<br>（全部を同時に使用）</div>
+        <div class="num"><span id="resHours">0</span><span class="unit"> 時間</span></div>
+        <div class="sub-note" id="resHoursNote">合計 0 W 使用時</div>
+      </div>
+      <div class="big-box box-green">
+        <div class="label">🗓️ この使い方で<br>何日もつか</div>
+        <div class="num"><span id="resDays">0</span><span class="unit"> 日分</span></div>
+        <div class="sub-note">充電なしの場合</div>
+      </div>
+    </div>
+    <div class="gauge-wrap">
+      <div class="gauge-label">
+        <span>🔋 バッテリーの使える量に対する1日分</span>
+        <span id="gaugePct">0%</span>
+      </div>
+      <div class="gauge" role="img" aria-label="バッテリー使用量の目安バー">
+        <div class="gauge-fill" id="gaugeFill"></div>
+      </div>
+    </div>
+    <div class="verdict" id="verdict">家電を追加すると判定が出ます</div>
+    <p class="disclaimer">※ この計算は概算であり、実際の使用状況（気温・バッテリーの劣化・変換ロスなど）で変わります。余裕を持った計画を立ててください。</p>
+  </section>
+
+  <section class="card" aria-label="バッテリー設定">
+    <h2>🔋 バッテリーの設定</h2>
+    <p class="lead">ポータブル電源は「Wh」、サブバッテリーは「Ah × V」で入力できます。</p>
+    <div class="mode-row" role="group" aria-label="入力方法の切り替え">
+      <button type="button" class="mode-btn" id="modeWhBtn">Wh で入力<br><small>（ポータブル電源など）</small></button>
+      <button type="button" class="mode-btn" id="modeAhBtn">Ah × V で入力<br><small>（サブバッテリーなど）</small></button>
+    </div>
+    <div id="whFields">
+      <div class="field">
+        <label for="capWh">バッテリー容量（Wh）</label>
+        <input type="number" id="capWh" inputmode="decimal" min="0" step="any" placeholder="例：1000">
+        <div class="hint">本体や説明書に書かれた Wh の数字を入れてください。</div>
+      </div>
+    </div>
+    <div id="ahFields" style="display:none">
+      <div class="field-grid">
+        <div class="field">
+          <label for="capAh">容量（Ah）</label>
+          <input type="number" id="capAh" inputmode="decimal" min="0" step="any" placeholder="例：100">
+          <div class="hint">バッテリーに書かれた Ah の数字です。</div>
+        </div>
+        <div class="field">
+          <label for="capV">電圧（V）</label>
+          <select id="capV">
+            <option value="12">12 V（一般的）</option>
+            <option value="24">24 V</option>
+            <option value="48">48 V</option>
+          </select>
+          <div class="hint">キャンピングカーは 12V が多いです。</div>
+        </div>
+      </div>
+    </div>
+    <div class="field" style="margin-top:16px">
+      <label for="usableRatio">実際に使える割合</label>
+      <select id="usableRatio">
+        <option value="50">50％（鉛バッテリーの目安）</option>
+        <option value="80">80％（リチウムの目安）</option>
+        <option value="90">90％（リチウムを多めに使う場合）</option>
+        <option value="100">100％（全部使い切る計算）</option>
+      </select>
+      <div class="hint">バッテリーは全部使い切ると傷むため、余裕を見た割合で計算します。</div>
+    </div>
+    <div class="battery-result" id="batteryResult">容量を入力してください</div>
+  </section>
+
+  <section class="card" aria-label="家電の追加">
+    <h2 id="formTitle">🔌 家電を追加する</h2>
+    <p class="lead">よく使う家電は、下のボタンを押すだけで追加できます（あとから直せます）。</p>
+    <div class="preset-row" id="presetRow"></div>
+    <div class="form-grid">
+      <div class="field">
+        <label for="fName">家電の名前</label>
+        <input type="text" id="fName" placeholder="例：冷蔵庫" maxlength="40">
+      </div>
+      <div class="field">
+        <label for="fWatts">消費電力（W）</label>
+        <input type="number" id="fWatts" inputmode="decimal" min="0" step="any" placeholder="例：45">
+        <div class="hint">家電本体の表示を見てください。</div>
+      </div>
+    </div>
+    <div class="form-grid3">
+      <div class="field">
+        <label for="fHours">1日に使う時間（時間）</label>
+        <input type="number" id="fHours" inputmode="decimal" min="0" max="24" step="any" placeholder="例：4">
+        <div class="hint">30分は 0.5、15分は 0.25 です。</div>
+      </div>
+      <div class="field">
+        <label for="fCount">個数</label>
+        <input type="number" id="fCount" inputmode="numeric" min="1" max="99" step="1" value="1">
+      </div>
+      <div class="field">
+        <label>この家電の1日分</label>
+        <div class="battery-result" style="margin-top:0;padding:10px" id="formPreview">— Wh/日</div>
+      </div>
+    </div>
+    <div class="form-msg" id="formMsg" role="alert"></div>
+    <button type="button" class="btn btn-main" id="submitBtn">➕ この家電を追加する</button>
+    <button type="button" class="btn btn-plain" id="cancelEditBtn" style="display:none;width:100%;margin-top:10px">編集をやめる</button>
+  </section>
+
+  <section class="card" aria-label="家電リスト">
+    <h2>🧾 使う家電のリスト</h2>
+    <p class="lead">「例」と付いたものは見本です。ご自分の家電に合わせて直すか、まとめて消してください。</p>
+    <div id="itemList"></div>
+    <div class="list-total" id="listTotal" style="display:none">
+      <span>合計消費電力 <b id="totalWatts">0 W</b></span>
+      <span>1日の消費 <b id="totalDaily">0 Wh</b></span>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn btn-plain" id="deleteExamplesBtn">🧹 例をまとめて消す</button>
+      <button type="button" class="btn btn-danger" id="deleteAllBtn">🗑️ リストを全部消す</button>
+    </div>
+  </section>
+
+  <section class="card" aria-label="データの保存と書き出し">
+    <h2>💾 データの保存・書き出し</h2>
+    <p class="lead">入力した内容はこの端末に自動で保存され、閉じて開き直しても残ります。</p>
+    <div class="btn-row">
+      <button type="button" class="btn btn-sea" id="csvBtn">📄 CSVを書き出す</button>
+      <button type="button" class="btn btn-sea" id="jsonExportBtn">📦 JSONバックアップを書き出す</button>
+      <button type="button" class="btn btn-plain" id="jsonImportBtn">📥 JSONバックアップを読み込む</button>
+    </div>
+    <input type="file" id="jsonFile" accept=".json,application/json" style="display:none">
+  </section>
+
+  <section class="card" aria-label="使い方">
+    <h2>📖 使い方</h2>
+    <ol class="howto">
+      <li><b>バッテリー容量</b>を入れます。ポータブル電源は Wh、サブバッテリーは Ah と V です（100Ah × 12V ＝ 1,200Wh）。</li>
+      <li><b>実際に使える割合</b>を選びます。鉛バッテリーは 50％、リチウムは 80％ が目安です。</li>
+      <li><b>家電</b>を、消費電力（W）と1日に使う時間で追加します。冷蔵庫のように付けっぱなしでも実際は止まったり動いたりする家電は、時間を少なめ（例：24時間の半分の12時間）にすると実態に近づきます。</li>
+      <li>上の<b>計算結果</b>で、1日の消費量・使える時間・何日もつかが分かります。</li>
+      <li>電子レンジや電気ケトルは消費電力が大きいので、短時間でもバッテリーを大きく減らします。</li>
+    </ol>
+    <p class="disclaimer">※ 概算であり、実際の使用状況で変わります。バッテリー切れに備え、余裕を持って計画してください。</p>
+  </section>
+
+  <p class="foot-note">🚐 Day 26 車中泊電力計算｜100日アプリ開発チャレンジ</p>
+</div>
+
+<div class="modal-back" id="modalBack">
+  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="modalText">
+    <p id="modalText"></p>
+    <div class="btn-row">
+      <button type="button" class="btn btn-plain" id="modalCancel">やめる</button>
+      <button type="button" class="btn btn-danger" id="modalOk">はい、実行します</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+  var STORAGE_KEY = "day26-power-calc-v1";
+  var PRESETS = [
+    {name:"冷蔵庫", watts:45, hours:12, count:1, emoji:"🧊"},
+    {name:"LED照明", watts:10, hours:4, count:2, emoji:"💡"},
+    {name:"テレビ", watts:40, hours:3, count:1, emoji:"📺"},
+    {name:"スマホ充電", watts:10, hours:2, count:2, emoji:"📱"},
+    {name:"FFヒーター", watts:30, hours:6, count:1, emoji:"🔥"},
+    {name:"電気毛布", watts:50, hours:6, count:1, emoji:"🛏️"},
+    {name:"扇風機", watts:20, hours:6, count:1, emoji:"🌀"},
+    {name:"ノートパソコン", watts:45, hours:3, count:1, emoji:"💻"},
+    {name:"水ポンプ", watts:40, hours:0.5, count:1, emoji:"🚿"},
+    {name:"電子レンジ", watts:1000, hours:0.2, count:1, emoji:"🍱"},
+    {name:"電気ケトル", watts:1200, hours:0.1, count:1, emoji:"🫖"}
+  ];
+  function uid(){
+    return "id" + Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+  }
+  function exampleItems(){
+    return [
+      {id:uid(), name:"冷蔵庫", watts:45, hours:12, count:1, isExample:true},
+      {id:uid(), name:"LED照明", watts:10, hours:4, count:2, isExample:true},
+      {id:uid(), name:"テレビ", watts:40, hours:3, count:1, isExample:true},
+      {id:uid(), name:"スマホ充電", watts:10, hours:2, count:2, isExample:true},
+      {id:uid(), name:"FFヒーター", watts:30, hours:6, count:1, isExample:true}
+    ];
+  }
+  function defaultState(){
+    return {
+      battery:{mode:"ah", capWh:1000, capAh:150, capV:12, ratio:80},
+      items:exampleItems()
+    };
+  }
+  var state = load();
+  var editingId = null;
+  function load(){
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return defaultState();
+      var data = JSON.parse(raw);
+      if(!data || !data.battery || !Array.isArray(data.items)) return defaultState();
+      return data;
+    }catch(e){ return defaultState(); }
+  }
+  function save(){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
+  }
+  function $(id){ return document.getElementById(id); }
+  function fmt(n, digits){
+    if(!isFinite(n)) return "—";
+    var d = (digits === undefined) ? (Math.abs(n) >= 100 ? 0 : 1) : digits;
+    return Number(n.toFixed(d)).toLocaleString("ja-JP",{maximumFractionDigits:d});
+  }
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function capacityWh(){
+    var b = state.battery;
+    if(b.mode === "wh") return Math.max(0, Number(b.capWh) || 0);
+    return Math.max(0, (Number(b.capAh) || 0) * (Number(b.capV) || 0));
+  }
+  function usableWh(){
+    return capacityWh() * (Number(state.battery.ratio) || 0) / 100;
+  }
+  function itemDailyWh(it){ return it.watts * it.count * it.hours; }
+  function totals(){
+    var watts = 0, daily = 0;
+    state.items.forEach(function(it){
+      watts += it.watts * it.count;
+      daily += itemDailyWh(it);
+    });
+    return {watts:watts, daily:daily};
+  }
+  function renderBatteryInputs(){
+    var b = state.battery;
+    $("modeWhBtn").classList.toggle("active", b.mode === "wh");
+    $("modeAhBtn").classList.toggle("active", b.mode === "ah");
+    $("whFields").style.display = b.mode === "wh" ? "" : "none";
+    $("ahFields").style.display = b.mode === "ah" ? "" : "none";
+    $("capWh").value = b.capWh;
+    $("capAh").value = b.capAh;
+    $("capV").value = String(b.capV);
+    $("usableRatio").value = String(b.ratio);
+  }
+  function render(){
+    var cap = capacityWh(), usable = usableWh();
+    var t = totals();
+    if(cap > 0){
+      $("batteryResult").innerHTML =
+        "容量 <b>" + fmt(cap,0) + " Wh</b> のうち、実際に使える量は約 <b>" + fmt(usable,0) + " Wh</b> です";
+    }else{
+      $("batteryResult").textContent = "容量を入力してください";
+    }
+    $("resDailyWh").textContent = fmt(t.daily,0);
+    $("resHoursNote").textContent = "合計 " + fmt(t.watts,0) + " W 使用時";
+    $("resHours").textContent = (usable > 0 && t.watts > 0) ? fmt(usable / t.watts) : "—";
+    $("resDays").textContent = (usable > 0 && t.daily > 0) ? fmt(usable / t.daily) : "—";
+    var pct = usable > 0 ? (t.daily / usable * 100) : 0;
+    var fill = $("gaugeFill");
+    fill.style.width = Math.min(100, pct) + "%";
+    fill.className = "gauge-fill" + (pct > 100 ? " over" : (pct > 70 ? " warn" : ""));
+    $("gaugePct").textContent = usable > 0 ? fmt(pct,0) + "%" : "—";
+    var verdict = $("verdict");
+    if(state.items.length === 0){
+      verdict.textContent = "🔌 家電を追加すると判定が出ます";
+    }else if(usable <= 0){
+      verdict.textContent = "🔋 まずバッテリー容量を入力してください";
+    }else if(pct <= 50){
+      verdict.textContent = "😊 余裕があります。1日使ってもバッテリーは半分以上残る計算です";
+    }else if(pct <= 80){
+      verdict.textContent = "🙂 1日は持ちそうです。念のため充電の計画も立てましょう";
+    }else if(pct <= 100){
+      verdict.textContent = "⚠️ ぎりぎりです。使う時間を減らすか、充電手段を用意しましょう";
+    }else{
+      verdict.textContent = "🚨 1日分がバッテリー容量を超えています。家電を減らすか容量を増やしましょう";
+    }
+    var list = $("itemList");
+    if(state.items.length === 0){
+      list.innerHTML = '<div class="empty">まだ家電がありません。<br>上のボタンから追加してください。</div>';
+      $("listTotal").style.display = "none";
+    }else{
+      var html = "";
+      state.items.forEach(function(it){
+        var daily = itemDailyWh(it);
+        var share = t.daily > 0 ? (daily / t.daily * 100) : 0;
+        html += '<div class="item">'
+          + '<div class="item-head"><span class="item-name">' + esc(it.name) + '</span>'
+          + (it.isExample ? '<span class="ex-badge">例</span>' : '')
+          + '<span class="item-wh">' + fmt(daily,0) + ' <small>Wh/日</small></span></div>'
+          + '<div class="item-detail">' + fmt(it.watts) + ' W × ' + it.count + '個 × 1日 ' + fmt(it.hours) + '時間'
+          + '（全体の ' + fmt(share,0) + '%）</div>'
+          + '<div class="share-bar"><div class="share-fill" style="width:' + Math.min(100,share) + '%"></div></div>'
+          + '<div class="item-btns">'
+          + '<button type="button" class="edit-btn" data-edit="' + it.id + '">✏️ 直す</button>'
+          + '<button type="button" class="del-btn" data-del="' + it.id + '">🗑️ 消す</button>'
+          + '</div></div>';
+      });
+      list.innerHTML = html;
+      $("listTotal").style.display = "";
+      $("totalWatts").textContent = fmt(t.watts,0) + " W";
+      $("totalDaily").textContent = fmt(t.daily,0) + " Wh";
+    }
+    var hasExample = state.items.some(function(it){ return it.isExample; });
+    $("deleteExamplesBtn").style.display = hasExample ? "" : "none";
+    save();
+  }
+  var toastTimer = null;
+  function toast(msg){
+    var el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2600);
+  }
+  var modalCallback = null;
+  function confirmModal(message, onOk){
+    $("modalText").textContent = message;
+    modalCallback = onOk;
+    $("modalBack").classList.add("show");
+    $("modalOk").focus();
+  }
+  $("modalCancel").addEventListener("click", function(){
+    $("modalBack").classList.remove("show"); modalCallback = null;
+  });
+  $("modalOk").addEventListener("click", function(){
+    $("modalBack").classList.remove("show");
+    if(modalCallback) modalCallback();
+    modalCallback = null;
+  });
+  $("modeWhBtn").addEventListener("click", function(){
+    state.battery.mode = "wh"; renderBatteryInputs(); render();
+  });
+  $("modeAhBtn").addEventListener("click", function(){
+    state.battery.mode = "ah"; renderBatteryInputs(); render();
+  });
+  $("capWh").addEventListener("input", function(){ state.battery.capWh = Number(this.value) || 0; render(); });
+  $("capAh").addEventListener("input", function(){ state.battery.capAh = Number(this.value) || 0; render(); });
+  $("capV").addEventListener("change", function(){ state.battery.capV = Number(this.value) || 12; render(); });
+  $("usableRatio").addEventListener("change", function(){ state.battery.ratio = Number(this.value) || 80; render(); });
+
+  var presetRow = $("presetRow");
+  PRESETS.forEach(function(p){
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "preset-btn";
+    btn.textContent = p.emoji + " " + p.name + " " + p.watts + "W";
+    btn.addEventListener("click", function(){
+      state.items.push({id:uid(), name:p.name, watts:p.watts, hours:p.hours, count:p.count, isExample:false});
+      render();
+      toast(p.emoji + " " + p.name + "を追加しました");
+    });
+    presetRow.appendChild(btn);
+  });
+
+  function updatePreview(){
+    var w = Number($("fWatts").value), h = Number($("fHours").value), c = Number($("fCount").value);
+    if(w > 0 && h > 0 && c > 0){
+      $("formPreview").innerHTML = "<b>" + fmt(w*h*c,0) + " Wh/日</b>";
+    }else{
+      $("formPreview").textContent = "— Wh/日";
+    }
+  }
+  ["fWatts","fHours","fCount"].forEach(function(id){
+    $(id).addEventListener("input", updatePreview);
+  });
+  function showFormMsg(msg){
+    var el = $("formMsg");
+    el.textContent = msg;
+    el.classList.add("show");
+  }
+  function clearForm(){
+    $("fName").value = ""; $("fWatts").value = ""; $("fHours").value = "";
+    $("fCount").value = 1;
+    $("formMsg").classList.remove("show");
+    updatePreview();
+  }
+  function endEdit(){
+    editingId = null;
+    $("formTitle").textContent = "🔌 家電を追加する";
+    $("submitBtn").textContent = "➕ この家電を追加する";
+    $("cancelEditBtn").style.display = "none";
+    clearForm();
+  }
+  $("cancelEditBtn").addEventListener("click", endEdit);
+  $("submitBtn").addEventListener("click", function(){
+    var name = $("fName").value.trim();
+    var watts = Number($("fWatts").value);
+    var hours = Number($("fHours").value);
+    var count = Math.round(Number($("fCount").value));
+    if(!name){ showFormMsg("家電の名前を入れてください。"); $("fName").focus(); return; }
+    if(!(watts > 0) || watts > 10000){ showFormMsg("消費電力（W）は 0 より大きい数字を入れてください。"); $("fWatts").focus(); return; }
+    if(!(hours > 0) || hours > 24){ showFormMsg("1日に使う時間は 0 より大きく 24 以下で入れてください（30分は 0.5 です）。"); $("fHours").focus(); return; }
+    if(!(count >= 1) || count > 99){ showFormMsg("個数は 1 から 99 の間で入れてください。"); $("fCount").focus(); return; }
+    if(editingId){
+      var it = state.items.filter(function(x){ return x.id === editingId; })[0];
+      if(it){
+        it.name = name; it.watts = watts; it.hours = hours; it.count = count;
+        it.isExample = false;
+      }
+      endEdit();
+      render();
+      toast("✏️ 「" + name + "」を直しました");
+    }else{
+      state.items.push({id:uid(), name:name, watts:watts, hours:hours, count:count, isExample:false});
+      clearForm();
+      render();
+      toast("➕ 「" + name + "」を追加しました");
+    }
+  });
+
+  $("itemList").addEventListener("click", function(ev){
+    var editId = ev.target.getAttribute("data-edit");
+    var delId = ev.target.getAttribute("data-del");
+    if(editId){
+      var it = state.items.filter(function(x){ return x.id === editId; })[0];
+      if(!it) return;
+      editingId = editId;
+      $("fName").value = it.name;
+      $("fWatts").value = it.watts;
+      $("fHours").value = it.hours;
+      $("fCount").value = it.count;
+      $("formTitle").textContent = "✏️ 「" + it.name + "」を直す";
+      $("submitBtn").textContent = "💾 直した内容を保存する";
+      $("cancelEditBtn").style.display = "";
+      $("formMsg").classList.remove("show");
+      updatePreview();
+      $("formTitle").scrollIntoView({behavior:"smooth", block:"start"});
+      $("fName").focus();
+    }
+    if(delId){
+      var target = state.items.filter(function(x){ return x.id === delId; })[0];
+      if(!target) return;
+      confirmModal("「" + target.name + "」をリストから消しますか？", function(){
+        state.items = state.items.filter(function(x){ return x.id !== delId; });
+        if(editingId === delId) endEdit();
+        render();
+        toast("🗑️ 「" + target.name + "」を消しました");
+      });
+    }
+  });
+
+  $("deleteExamplesBtn").addEventListener("click", function(){
+    var n = state.items.filter(function(it){ return it.isExample; }).length;
+    confirmModal("「例」の家電 " + n + " 件をまとめて消しますか？（ご自分で追加・修正した家電は残ります）", function(){
+      state.items = state.items.filter(function(it){ return !it.isExample; });
+      render();
+      toast("🧹 例を消しました");
+    });
+  });
+  $("deleteAllBtn").addEventListener("click", function(){
+    if(state.items.length === 0){ toast("リストは空です"); return; }
+    confirmModal("家電リストを全部（" + state.items.length + " 件）消しますか？この操作は元に戻せません。", function(){
+      state.items = [];
+      endEdit();
+      render();
+      toast("🗑️ リストを全部消しました");
+    });
+  });
+
+  function download(filename, text, mime){
+    var blob = new Blob([text], {type:mime});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  }
+  function todayStr(){
+    var d = new Date();
+    function p(n){ return (n < 10 ? "0" : "") + n; }
+    return d.getFullYear() + p(d.getMonth()+1) + p(d.getDate());
+  }
+  function csvCell(v){
+    var s = String(v);
+    if(/[",\n]/.test(s)) s = '"' + s.replace(/"/g,'""') + '"';
+    return s;
+  }
+  $("csvBtn").addEventListener("click", function(){
+    var t = totals(), cap = capacityWh(), usable = usableWh();
+    var lines = [];
+    lines.push(["家電名","消費電力W","個数","使用時間（時間/日）","1日の消費電力量Wh","例かどうか"].map(csvCell).join(","));
+    state.items.forEach(function(it){
+      lines.push([it.name, it.watts, it.count, it.hours,
+        Math.round(itemDailyWh(it)*10)/10, it.isExample ? "例" : ""].map(csvCell).join(","));
+    });
+    lines.push("");
+    lines.push(["バッテリー容量Wh", Math.round(cap)].map(csvCell).join(","));
+    lines.push(["実際に使える割合％", state.battery.ratio].map(csvCell).join(","));
+    lines.push(["実際に使える電力量Wh", Math.round(usable)].map(csvCell).join(","));
+    lines.push(["合計消費電力W", Math.round(t.watts*10)/10].map(csvCell).join(","));
+    lines.push(["1日の消費電力量Wh", Math.round(t.daily*10)/10].map(csvCell).join(","));
+    lines.push(["使える時間（全部を同時に使用）時間",
+      (usable > 0 && t.watts > 0) ? Math.round(usable/t.watts*10)/10 : ""].map(csvCell).join(","));
+    lines.push(["この使い方で何日もつか（日分）",
+      (usable > 0 && t.daily > 0) ? Math.round(usable/t.daily*10)/10 : ""].map(csvCell).join(","));
+    lines.push(["備考","概算であり、実際の使用状況で変わります"].map(csvCell).join(","));
+    download("車中泊電力計算_" + todayStr() + ".csv", "﻿" + lines.join("\r\n"), "text/csv;charset=utf-8");
+    toast("📄 CSVを書き出しました");
+  });
+  $("jsonExportBtn").addEventListener("click", function(){
+    var data = {app:"day26-power-calc", version:1, exportedAt:new Date().toISOString(), state:state};
+    download("車中泊電力計算_バックアップ_" + todayStr() + ".json",
+      JSON.stringify(data, null, 2), "application/json");
+    toast("📦 JSONバックアップを書き出しました");
+  });
+  $("jsonImportBtn").addEventListener("click", function(){ $("jsonFile").click(); });
+  $("jsonFile").addEventListener("change", function(){
+    var file = this.files && this.files[0];
+    this.value = "";
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      var parsed;
+      try{ parsed = JSON.parse(String(reader.result)); }
+      catch(e){ toast("⚠️ ファイルを読み取れませんでした"); return; }
+      var incoming = parsed && parsed.state ? parsed.state : parsed;
+      if(!incoming || !incoming.battery || !Array.isArray(incoming.items)){
+        toast("⚠️ このアプリのバックアップではないようです");
+        return;
+      }
+      var cleanItems = [];
+      for(var i = 0; i < incoming.items.length; i++){
+        var it = incoming.items[i];
+        if(!it || typeof it.name !== "string") continue;
+        var w = Number(it.watts), h = Number(it.hours), c = Math.round(Number(it.count));
+        if(!(w > 0) || !(h > 0) || h > 24 || !(c >= 1)) continue;
+        cleanItems.push({id:uid(), name:it.name.slice(0,40), watts:w, hours:h, count:c,
+          isExample:!!it.isExample});
+      }
+      var b = incoming.battery;
+      var cleanState = {
+        battery:{
+          mode:(b.mode === "wh" ? "wh" : "ah"),
+          capWh:Number(b.capWh) || 0,
+          capAh:Number(b.capAh) || 0,
+          capV:[12,24,48].indexOf(Number(b.capV)) >= 0 ? Number(b.capV) : 12,
+          ratio:[50,80,90,100].indexOf(Number(b.ratio)) >= 0 ? Number(b.ratio) : 80
+        },
+        items:cleanItems
+      };
+      confirmModal("バックアップを読み込むと、今の内容は置き換わります（家電 " + cleanItems.length + " 件）。よろしいですか？", function(){
+        state = cleanState;
+        endEdit();
+        renderBatteryInputs();
+        render();
+        toast("📥 バックアップを読み込みました");
+      });
+    };
+    reader.readAsText(file);
+  });
+
+  renderBatteryInputs();
+  render();
+  updatePreview();
+})();
+</script>
+</body>
+</html>

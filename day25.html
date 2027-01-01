@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Day 25 キャンピングカー点検帳</title>
+<style>
+:root{
+  --bg:#fff7ed; --card:#ffffff; --ink:#1e293b; --sub:#64748b; --line:#e7e5e4;
+  --red:#dc2626; --red-bg:#fef2f2; --orange:#ea580c; --orange-bg:#fff7ed;
+  --amber:#b45309; --amber-bg:#fffbeb; --green:#15803d; --green-bg:#f0fdf4;
+  --blue:#0369a1; --shadow:0 10px 30px rgba(124,45,18,.14);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0f172a;--card:#1e293b;--ink:#f1f5f9;--sub:#a8b3c5;--line:#334155;
+    --red-bg:#450a0a;--orange-bg:#431407;--amber-bg:#451a03;--green-bg:#052e16;
+    --shadow:0 10px 30px rgba(0,0,0,.45);}
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;
+  background:var(--bg);color:var(--ink);font-size:18px;line-height:1.6;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;min-height:52px;border-radius:14px;border:2px solid transparent;padding:10px 18px;font-weight:700}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px 48px}
+
+/* ヘッダー：夕空・海・山 */
+header.hero{position:relative;overflow:hidden;color:#fff;
+  background:linear-gradient(180deg,#312e81 0%,#7c2d6e 34%,#e11d63 58%,#f97316 78%,#fbbf24 100%);
+  padding:22px 16px 0;}
+.hero-inner{max-width:980px;margin:0 auto;position:relative;z-index:2}
+.notice{display:block;text-align:center;background:#dc2626;color:#fff;text-decoration:none;
+  font-weight:800;font-size:19px;padding:14px 16px;border-radius:14px;border:3px solid #fff;
+  box-shadow:0 6px 18px rgba(0,0,0,.35);margin-bottom:22px}
+.notice:active{transform:scale(.99)}
+.day-badge{display:inline-block;background:rgba(255,255,255,.22);border:2px solid rgba(255,255,255,.7);
+  border-radius:999px;padding:4px 16px;font-weight:800;letter-spacing:.08em;font-size:16px}
+h1{margin:10px 0 4px;font-size:clamp(34px,7vw,56px);line-height:1.15;font-weight:900;
+  text-shadow:0 3px 14px rgba(0,0,0,.35)}
+.hero p.lead{margin:0 0 18px;font-size:clamp(17px,3.4vw,21px);font-weight:700;text-shadow:0 2px 8px rgba(0,0,0,.4)}
+.hero-art{display:block;width:100%;height:auto;margin-top:6px}
+
+/* 集計 */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:-34px 0 20px;position:relative;z-index:3}
+.stat{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:14px 8px;text-align:center;border-top:8px solid var(--blue)}
+.stat .num{font-size:clamp(34px,7vw,48px);font-weight:900;line-height:1.1}
+.stat .lbl{font-size:15px;font-weight:700;color:var(--sub)}
+.stat.s-red{border-top-color:var(--red)} .stat.s-red .num{color:var(--red)}
+.stat.s-orange{border-top-color:var(--orange)} .stat.s-orange .num{color:var(--orange)}
+.stat.s-green{border-top-color:var(--green)} .stat.s-green .num{color:var(--green)}
+.stat.s-blue .num{color:var(--blue)}
+@media(max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}}
+
+.card{background:var(--card);border-radius:22px;box-shadow:var(--shadow);padding:22px;margin:0 0 20px}
+h2{margin:0 0 14px;font-size:26px;font-weight:900}
+h2 .sub{font-size:16px;color:var(--sub);font-weight:700}
+label{display:block;font-weight:800;margin:14px 0 6px}
+input,select,textarea{width:100%;min-height:54px;padding:10px 14px;border-radius:14px;
+  border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:18px}
+textarea{min-height:76px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:640px){.grid2{grid-template-columns:1fr}}
+.btn-main{width:100%;margin-top:18px;background:linear-gradient(135deg,#f97316,#e11d63);color:#fff;
+  font-size:21px;min-height:60px;border-radius:16px;box-shadow:0 8px 20px rgba(225,29,99,.35)}
+.btn-sub{background:var(--card);color:var(--ink);border-color:var(--line)}
+.btn-danger{background:var(--red-bg);color:var(--red);border-color:var(--red)}
+.quick{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.quick button{background:var(--orange-bg);color:var(--orange);border-color:#fed7aa;min-height:48px}
+.msg{display:none;margin-top:14px;padding:12px 16px;border-radius:14px;background:var(--green-bg);
+  color:var(--green);font-weight:800}
+.msg.show{display:block}
+
+/* 点検項目 */
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}
+.filters button{background:var(--card);color:var(--sub);border-color:var(--line);min-height:48px}
+.filters button.on{background:#312e81;color:#fff;border-color:#312e81}
+.item{background:var(--card);border-radius:22px;box-shadow:var(--shadow);padding:20px;margin:0 0 16px;
+  border-left:14px solid var(--green)}
+.item.st-over{border-left-color:var(--red);background:linear-gradient(0deg,var(--red-bg),var(--red-bg)) ,var(--card)}
+.item.st-soon{border-left-color:var(--orange)}
+.item.st-near{border-left-color:#f59e0b}
+.item.st-none{border-left-color:#94a3b8}
+.item-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.item-icon{font-size:38px;line-height:1}
+.item-name{font-size:26px;font-weight:900;margin:0;flex:1 1 auto;min-width:160px}
+.tag{display:inline-block;border-radius:999px;padding:3px 14px;font-size:15px;font-weight:800;background:var(--orange-bg);color:var(--orange)}
+.tag.example{background:#e0e7ff;color:#3730a3}
+.badge{border-radius:999px;padding:6px 16px;font-weight:900;font-size:17px;color:#fff;background:var(--green)}
+.badge.over{background:var(--red)} .badge.soon{background:var(--orange)}
+.badge.near{background:#d97706} .badge.none{background:#64748b}
+.dates{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+.date-box{background:var(--bg);border-radius:16px;padding:12px;text-align:center}
+.date-box .k{font-size:15px;font-weight:800;color:var(--sub)}
+.date-box .v{font-size:clamp(19px,4.4vw,25px);font-weight:900;line-height:1.3}
+.date-box .big{font-size:clamp(26px,6vw,36px);font-weight:900;line-height:1.2}
+.c-red{color:var(--red)} .c-orange{color:var(--orange)} .c-amber{color:var(--amber)} .c-green{color:var(--green)}
+@media(max-width:640px){.dates{grid-template-columns:1fr 1fr}.dates .date-box:last-child{grid-column:1/-1}}
+.memo{color:var(--sub);margin:0 0 12px;white-space:pre-wrap}
+.item-actions{display:flex;flex-wrap:wrap;gap:10px}
+.btn-done{flex:1 1 220px;background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;font-size:20px;min-height:58px;
+  box-shadow:0 8px 18px rgba(21,128,61,.3)}
+details.history{margin-top:14px;border-top:2px dashed var(--line);padding-top:10px}
+details.history summary{cursor:pointer;font-weight:800;min-height:44px;padding:8px 0;font-size:17px}
+details.history ul{margin:6px 0;padding-left:22px;color:var(--sub)}
+.empty{text-align:center;color:var(--sub);font-weight:700;padding:28px 12px;font-size:19px}
+
+/* データ */
+.data-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:640px){.data-btns{grid-template-columns:1fr}}
+.data-btns button,.data-btns label.file-btn{min-height:56px;display:flex;align-items:center;justify-content:center;
+  border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);
+  font-weight:800;cursor:pointer;padding:10px 14px;text-align:center;margin:0}
+.note{color:var(--sub);font-size:16px}
+
+/* 確認モーダル */
+.modal-back{position:fixed;inset:0;background:rgba(15,23,42,.6);display:none;align-items:center;justify-content:center;
+  padding:18px;z-index:50}
+.modal-back.show{display:flex}
+.modal{background:var(--card);color:var(--ink);border-radius:22px;max-width:480px;width:100%;padding:26px;box-shadow:var(--shadow)}
+.modal p{font-size:19px;font-weight:700;margin:0 0 20px;white-space:pre-wrap}
+.modal .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+footer{text-align:center;color:var(--sub);font-size:15px;padding:8px 16px 0}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <a class="notice" href="https://yamatokunchannel.github.io/100days/notice.html?from=day25.html">⚠️ ご利用前に必ずお読みください</a>
+    <span class="day-badge">🚐 100日アプリ開発チャレンジ ｜ Day 25</span>
+    <h1>🔧 キャンピングカー<br>点検帳</h1>
+    <p class="lead">タイヤ・オイル・電装品…「いつ点検した？」を一目で。次の旅も安心・安全に🌅</p>
+  </div>
+  <svg class="hero-art" viewBox="0 0 980 120" preserveAspectRatio="none" aria-hidden="true">
+    <circle cx="800" cy="34" r="26" fill="#fff7cc" opacity="0.95"/>
+    <path d="M0,120 L150,44 L300,104 L470,30 L640,100 L800,52 L980,108 L980,120 Z" fill="#1e3a5f" opacity="0.85"/>
+    <path d="M0,120 L200,78 L420,112 L660,72 L980,114 L980,120 Z" fill="#0c4a6e"/>
+    <path d="M0,120 Q160,106 330,116 T660,114 T980,116 L980,120 Z" fill="#0369a1"/>
+  </svg>
+</header>
+
+<div class="wrap">
+  <section class="stats" aria-label="点検の状況">
+    <div class="stat s-blue"><div class="num" id="stTotal">0</div><div class="lbl">点検項目</div></div>
+    <div class="stat s-red"><div class="num" id="stOver">0</div><div class="lbl">🔴 期限切れ</div></div>
+    <div class="stat s-orange"><div class="num" id="stSoon">0</div><div class="lbl">🟠 1か月以内</div></div>
+    <div class="stat s-green"><div class="num" id="stOk">0</div><div class="lbl">🟢 余裕あり</div></div>
+  </section>
+
+  <section class="card" id="formCard">
+    <h2 id="formTitle">➕ 点検項目を追加</h2>
+    <label for="fName">点検項目の名前</label>
+    <input id="fName" type="text" placeholder="例：タイヤの空気圧" autocomplete="off">
+    <div class="quick" id="quickBtns" aria-label="よくある項目"></div>
+    <div class="grid2">
+      <div>
+        <label for="fCat">種類</label>
+        <select id="fCat">
+          <option>🛞 タイヤ・足回り</option>
+          <option>🛢️ エンジン・オイル</option>
+          <option>🔋 電装品・バッテリー</option>
+          <option>🚰 水回り・タンク</option>
+          <option>🔥 ガス・暖房</option>
+          <option>🚐 車体・その他</option>
+        </select>
+      </div>
+      <div>
+        <label for="fInterval">点検の間隔（目安）</label>
+        <select id="fInterval">
+          <option value="1">1か月ごと</option>
+          <option value="2">2か月ごと</option>
+          <option value="3" selected>3か月ごと</option>
+          <option value="6">6か月ごと</option>
+          <option value="12">1年ごと</option>
+          <option value="24">2年ごと</option>
+        </select>
+      </div>
+      <div>
+        <label for="fLast">前回点検した日</label>
+        <input id="fLast" type="date">
+      </div>
+      <div>
+        <label for="fMemo">メモ（任意）</label>
+        <input id="fMemo" type="text" placeholder="例：空気圧 前3.5 後4.0" autocomplete="off">
+      </div>
+    </div>
+    <button class="btn-main" id="saveBtn" type="button">💾 この項目を登録する</button>
+    <button class="btn-sub" id="cancelEditBtn" type="button" style="display:none;width:100%;margin-top:10px">編集をやめる</button>
+    <div class="msg" id="formMsg" role="status"></div>
+  </section>
+
+  <section aria-label="点検項目の一覧">
+    <h2 style="margin:4px 0 12px">📋 点検項目 <span class="sub" style="font-size:16px;color:var(--sub)">（期限が近い順）</span></h2>
+    <div class="filters" id="filters"></div>
+    <div id="list"></div>
+    <button class="btn-danger" id="delExamplesBtn" type="button" style="display:none;width:100%">🗑️ 「例」の項目をまとめて削除</button>
+  </section>
+
+  <section class="card" style="margin-top:24px">
+    <h2>💾 データの保存・受け渡し</h2>
+    <p class="note">記録はこの端末のブラウザ内に自動で保存されます。機種変更や万一に備えて、ときどきバックアップを書き出しておくと安心です。</p>
+    <div class="data-btns">
+      <button type="button" id="csvBtn">📄 CSVを書き出す</button>
+      <button type="button" id="jsonBtn">📦 JSONバックアップを書き出す</button>
+      <label class="file-btn" for="jsonFile">📥 JSONバックアップを読み込む</label>
+      <input id="jsonFile" type="file" accept=".json,application/json" style="display:none">
+      <button type="button" class="btn-danger" id="delAllBtn">🗑️ 全ての項目を削除</button>
+    </div>
+    <div class="msg" id="dataMsg" role="status"></div>
+  </section>
+
+  <footer>🚐 Day 25 キャンピングカー点検帳 ｜ 点検の間隔は目安です。車両の取扱説明書もあわせてご確認ください。</footer>
+</div>
+
+<div class="modal-back" id="modalBack" role="dialog" aria-modal="true">
+  <div class="modal">
+    <p id="modalText"></p>
+    <div class="row">
+      <button type="button" class="btn-sub" id="modalNo">やめる</button>
+      <button type="button" class="btn-danger" id="modalYes">はい、実行します</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* 同意確認：公開先GitHub PagesのWeb版でのみ。file:とプレビューでは確認なし */
+try{
+  if((location.protocol==="http:"||location.protocol==="https:") &&
+     location.hostname==="yamatokunchannel.github.io" &&
+     localStorage.getItem("100days-consent")!=="yes"){
+    location.replace("notice.html?from=day25.html");
+    return;
+  }
+}catch(e){}
+
+var KEY="day25-camper-inspection-v1";
+var CATS=["🛞 タイヤ・足回り","🛢️ エンジン・オイル","🔋 電装品・バッテリー","🚰 水回り・タンク","🔥 ガス・暖房","🚐 車体・その他"];
+var QUICK=[
+  {name:"タイヤの空気圧・溝",cat:0,interval:1},
+  {name:"エンジンオイル交換",cat:1,interval:6},
+  {name:"サブバッテリー・電装品",cat:2,interval:3},
+  {name:"給水・排水タンク清掃",cat:3,interval:1},
+  {name:"ガス・FFヒーター点検",cat:4,interval:6},
+  {name:"ワイパー・ウォッシャー液",cat:5,interval:3}
+];
+var items=[];
+var editingId=null;
+var filterCat="すべて";
+
+function $(id){return document.getElementById(id);}
+function todayStr(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function parseDate(s){if(!s)return null;var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2]);}
+function fmt(s){var d=parseDate(s);if(!d)return "未記録";return d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日";}
+function addMonths(s,m){var d=parseDate(s);if(!d)return null;var day=d.getDate();
+  d.setMonth(d.getMonth()+m);if(d.getDate()<day)d.setDate(0);return d;}
+function daysBetween(a,b){return Math.round((b-a)/86400000);}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+
+function seed(){
+  var now=new Date();
+  function ago(days){var d=new Date(now);d.setDate(d.getDate()-days);return todayStr(d);}
+  return [
+    {id:uid(),name:"タイヤの空気圧・溝（例）",cat:CATS[0],interval:1,last:ago(38),
+     memo:"例の項目です。空気圧はドア内側の表示を確認",example:true,
+     history:[{date:ago(38),memo:""}]},
+    {id:uid(),name:"エンジンオイル交換（例）",cat:CATS[1],interval:6,last:ago(150),
+     memo:"例の項目です。走行距離もメモしておくと便利",example:true,
+     history:[{date:ago(150),memo:""}]},
+    {id:uid(),name:"サブバッテリー・電装品（例）",cat:CATS[2],interval:3,last:ago(20),
+     memo:"例の項目です。電圧・充電の様子を確認",example:true,
+     history:[{date:ago(20),memo:""}]},
+    {id:uid(),name:"給水・排水タンク清掃（例）",cat:CATS[3],interval:1,last:ago(12),
+     memo:"例の項目です。旅の前に洗浄・消毒",example:true,
+     history:[{date:ago(12),memo:""}]}
+  ];
+}
+function load(){
+  try{
+    var raw=localStorage.getItem(KEY);
+    if(raw===null){items=seed();save();}
+    else{var data=JSON.parse(raw);items=Array.isArray(data)?data:[];}
+  }catch(e){items=[];}
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(items));}catch(e){}}
+
+function statusOf(it){
+  if(!it.last)return{key:"none",label:"⚪ 要点検",daysAgo:null,next:null,left:null};
+  var today=parseDate(todayStr());
+  var last=parseDate(it.last);
+  var next=addMonths(it.last,Number(it.interval)||3);
+  var left=daysBetween(today,next);
+  var daysAgo=daysBetween(last,today);
+  if(left<0)return{key:"over",label:"🔴 期限切れ",daysAgo:daysAgo,next:next,left:left};
+  if(left<=14)return{key:"soon",label:"🟠 まもなく期限",daysAgo:daysAgo,next:next,left:left};
+  if(left<=30)return{key:"near",label:"🟡 1か月以内",daysAgo:daysAgo,next:next,left:left};
+  return{key:"ok",label:"🟢 余裕あり",daysAgo:daysAgo,next:next,left:left};
+}
+function sorted(list){
+  return list.slice().sort(function(a,b){
+    var sa=statusOf(a),sb=statusOf(b);
+    var la=sa.left===null?-9999:sa.left, lb=sb.left===null?-9999:sb.left;
+    return la-lb;
+  });
+}
+
+function render(){
+  var over=0,soon=0,ok=0;
+  items.forEach(function(it){var s=statusOf(it);
+    if(s.key==="over"||s.key==="none")over++;
+    else if(s.key==="soon"||s.key==="near")soon++;
+    else ok++;});
+  $("stTotal").textContent=items.length;
+  $("stOver").textContent=over;
+  $("stSoon").textContent=soon;
+  $("stOk").textContent=ok;
+
+  var fHtml='<button type="button" data-cat="すべて" class="'+(filterCat==="すべて"?"on":"")+'">すべて</button>';
+  CATS.forEach(function(c){
+    fHtml+='<button type="button" data-cat="'+esc(c)+'" class="'+(filterCat===c?"on":"")+'">'+esc(c)+'</button>';
+  });
+  $("filters").innerHTML=fHtml;
+  Array.prototype.forEach.call($("filters").querySelectorAll("button"),function(b){
+    b.addEventListener("click",function(){filterCat=b.getAttribute("data-cat");render();});
+  });
+
+  var shown=sorted(items.filter(function(it){return filterCat==="すべて"||it.cat===filterCat;}));
+  var list=$("list");
+  if(shown.length===0){
+    list.innerHTML='<div class="card empty">まだ項目がありません。<br>上のフォームから点検項目を追加してください🚐</div>';
+  }else{
+    list.innerHTML=shown.map(function(it){
+      var s=statusOf(it);
+      var icon=(it.cat||"🚐").split(" ")[0];
+      var leftHtml,leftClass;
+      if(s.left===null){leftHtml="—";leftClass="";}
+      else if(s.left<0){leftHtml=Math.abs(s.left)+"日過ぎ";leftClass="c-red";}
+      else if(s.left===0){leftHtml="今日まで";leftClass="c-red";}
+      else{leftHtml="あと"+s.left+"日";leftClass=s.key==="soon"?"c-orange":(s.key==="near"?"c-amber":"c-green");}
+      var hist=(it.history||[]).slice().reverse().map(function(h){
+        return "<li>"+esc(fmt(h.date))+(h.memo?"　"+esc(h.memo):"")+"</li>";
+      }).join("");
+      return '<article class="item st-'+s.key+'">'
+        +'<div class="item-head"><span class="item-icon">'+esc(icon)+'</span>'
+        +'<h3 class="item-name">'+esc(it.name)+'</h3>'
+        +'<span class="badge '+s.key+'">'+esc(s.label)+'</span></div>'
+        +'<div style="margin-top:8px"><span class="tag">'+esc(it.cat)+'</span> '
+        +(it.example?'<span class="tag example">例</span> ':"")
+        +'<span class="tag">'+(Number(it.interval)>=12?(Number(it.interval)/12)+"年ごと":it.interval+"か月ごと")+'</span></div>'
+        +'<div class="dates">'
+        +'<div class="date-box"><div class="k">前回点検日</div><div class="v">'+esc(fmt(it.last))+'</div></div>'
+        +'<div class="date-box"><div class="k">前回から</div><div class="big '+(s.daysAgo===null?"":(s.key==="over"?"c-red":""))+'">'
+        +(s.daysAgo===null?"—":s.daysAgo+"日前")+'</div></div>'
+        +'<div class="date-box"><div class="k">次回の目安 '+(s.next?esc(fmt(todayStr(s.next))):"")+'</div>'
+        +'<div class="big '+leftClass+'">'+leftHtml+'</div></div>'
+        +'</div>'
+        +(it.memo?'<p class="memo">📝 '+esc(it.memo)+'</p>':"")
+        +'<div class="item-actions">'
+        +'<button type="button" class="btn-done" data-act="done" data-id="'+esc(it.id)+'">✅ 今日、点検した</button>'
+        +'<button type="button" class="btn-sub" data-act="edit" data-id="'+esc(it.id)+'">✏️ 編集</button>'
+        +'<button type="button" class="btn-danger" data-act="del" data-id="'+esc(it.id)+'">🗑️ 削除</button>'
+        +'</div>'
+        +'<details class="history"><summary>🕘 点検の履歴（'+(it.history||[]).length+'件）</summary>'
+        +(hist?"<ul>"+hist+"</ul>":'<p class="note">まだ履歴がありません。</p>')
+        +'</details></article>';
+    }).join("");
+    Array.prototype.forEach.call(list.querySelectorAll("button[data-act]"),function(b){
+      b.addEventListener("click",function(){onAction(b.getAttribute("data-act"),b.getAttribute("data-id"));});
+    });
+  }
+  $("delExamplesBtn").style.display=items.some(function(it){return it.example;})?"block":"none";
+}
+
+function showMsg(id,text){var el=$(id);el.textContent=text;el.classList.add("show");
+  setTimeout(function(){el.classList.remove("show");},4000);}
+
+var confirmCb=null;
+function askConfirm(text,cb){$("modalText").textContent=text;confirmCb=cb;$("modalBack").classList.add("show");}
+$("modalNo").addEventListener("click",function(){$("modalBack").classList.remove("show");confirmCb=null;});
+$("modalYes").addEventListener("click",function(){$("modalBack").classList.remove("show");
+  if(confirmCb)confirmCb();confirmCb=null;});
+
+function onAction(act,id){
+  var it=items.find(function(x){return x.id===id;});
+  if(!it)return;
+  if(act==="done"){
+    it.last=todayStr();
+    it.history=it.history||[];
+    it.history.push({date:todayStr(),memo:""});
+    save();render();
+    showMsg("formMsg","✅ 「"+it.name+"」を今日点検したことに記録しました。おつかれさまでした！");
+    window.scrollTo({top:0,behavior:"smooth"});
+  }else if(act==="edit"){
+    editingId=id;
+    $("fName").value=it.name;$("fCat").value=it.cat;
+    $("fInterval").value=String(it.interval);$("fLast").value=it.last||"";
+    $("fMemo").value=it.memo||"";
+    $("formTitle").textContent="✏️ 点検項目を編集";
+    $("saveBtn").textContent="💾 変更を保存する";
+    $("cancelEditBtn").style.display="block";
+    $("formCard").scrollIntoView({behavior:"smooth"});
+    $("fName").focus();
+  }else if(act==="del"){
+    askConfirm("「"+it.name+"」を削除しますか？\n履歴も一緒に消えます。",function(){
+      items=items.filter(function(x){return x.id!==id;});
+      if(editingId===id)resetForm();
+      save();render();
+    });
+  }
+}
+function resetForm(){
+  editingId=null;
+  $("fName").value="";$("fMemo").value="";$("fLast").value=todayStr();
+  $("formTitle").textContent="➕ 点検項目を追加";
+  $("saveBtn").textContent="💾 この項目を登録する";
+  $("cancelEditBtn").style.display="none";
+}
+$("cancelEditBtn").addEventListener("click",resetForm);
+
+$("saveBtn").addEventListener("click",function(){
+  var name=$("fName").value.trim();
+  if(!name){showMsg("formMsg","⚠️ 点検項目の名前を入れてください。");$("fName").focus();return;}
+  var data={name:name,cat:$("fCat").value,interval:Number($("fInterval").value),
+    last:$("fLast").value||"",memo:$("fMemo").value.trim()};
+  if(editingId){
+    var it=items.find(function(x){return x.id===editingId;});
+    if(it){Object.assign(it,data);it.example=false;
+      if(data.last && !(it.history||[]).some(function(h){return h.date===data.last;})){
+        it.history=it.history||[];it.history.push({date:data.last,memo:""});
+      }}
+    showMsg("formMsg","✅ 「"+name+"」の変更を保存しました。");
+  }else{
+    items.push(Object.assign({id:uid(),example:false,
+      history:data.last?[{date:data.last,memo:""}]:[]},data));
+    showMsg("formMsg","✅ 「"+name+"」を登録しました。");
+  }
+  save();resetForm();render();
+});
+
+QUICK.forEach(function(q){
+  var b=document.createElement("button");
+  b.type="button";b.textContent=CATS[q.cat].split(" ")[0]+" "+q.name;
+  b.addEventListener("click",function(){
+    $("fName").value=q.name;$("fCat").value=CATS[q.cat];
+    $("fInterval").value=String(q.interval);$("fName").focus();
+  });
+  $("quickBtns").appendChild(b);
+});
+
+$("delExamplesBtn").addEventListener("click",function(){
+  askConfirm("「例」の項目をまとめて削除しますか？\nご自分で登録した項目は残ります。",function(){
+    items=items.filter(function(it){return !it.example;});
+    save();render();showMsg("dataMsg","🗑️ 例の項目を削除しました。");
+  });
+});
+$("delAllBtn").addEventListener("click",function(){
+  if(items.length===0){showMsg("dataMsg","削除する項目がありません。");return;}
+  askConfirm("全ての点検項目（"+items.length+"件）と履歴を削除しますか？\nこの操作は取り消せません。",function(){
+    items=[];resetForm();save();render();showMsg("dataMsg","🗑️ 全ての項目を削除しました。");
+  });
+});
+
+function download(filename,content,type){
+  var blob=new Blob([content],{type:type});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download=filename;
+  document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
+}
+function csvCell(v){return '"'+String(v==null?"":v).replace(/"/g,'""')+'"';}
+$("csvBtn").addEventListener("click",function(){
+  var rows=[["点検項目","種類","前回点検日","前回から（日）","次回の目安","間隔（月）","状態","メモ"]];
+  sorted(items).forEach(function(it){var s=statusOf(it);
+    rows.push([it.name,it.cat,it.last||"",s.daysAgo===null?"":s.daysAgo,
+      s.next?todayStr(s.next):"",it.interval,s.label,it.memo||""]);});
+  download("キャンピングカー点検帳_"+todayStr()+".csv",
+    "\ufeff"+rows.map(function(r){return r.map(csvCell).join(",");}).join("\r\n"),
+    "text/csv;charset=utf-8");
+  showMsg("dataMsg","📄 CSVを書き出しました。");
+});
+$("jsonBtn").addEventListener("click",function(){
+  download("キャンピングカー点検帳_バックアップ_"+todayStr()+".json",
+    JSON.stringify({app:"day25-camper-inspection",exportedAt:todayStr(),items:items},null,2),
+    "application/json");
+  showMsg("dataMsg","📦 JSONバックアップを書き出しました。");
+});
+$("jsonFile").addEventListener("change",function(ev){
+  var file=ev.target.files&&ev.target.files[0];
+  ev.target.value="";
+  if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    var parsed;
+    try{parsed=JSON.parse(String(reader.result));}catch(e){
+      showMsg("dataMsg","⚠️ 読み込めませんでした。JSONバックアップのファイルを選んでください。");return;}
+    var arr=Array.isArray(parsed)?parsed:parsed.items;
+    if(!Array.isArray(arr)){showMsg("dataMsg","⚠️ 点検項目のデータが見つかりませんでした。");return;}
+    var clean=arr.filter(function(it){return it&&typeof it.name==="string";}).map(function(it){
+      return{id:uid(),name:it.name,
+        cat:CATS.indexOf(it.cat)>=0?it.cat:CATS[5],
+        interval:Number(it.interval)||3,last:it.last||"",memo:it.memo||"",
+        example:!!it.example,history:Array.isArray(it.history)?it.history:[]};});
+    askConfirm("バックアップの"+clean.length+"件で、今の記録を置き換えますか？\n今の記録（"+items.length+"件）は消えます。",function(){
+      items=clean;resetForm();save();render();
+      showMsg("dataMsg","📥 バックアップを読み込みました（"+clean.length+"件）。");
+    });
+  };
+  reader.readAsText(file);
+});
+
+load();
+$("fLast").value=todayStr();
+render();
+})();
+</script>
+</body>
+</html>

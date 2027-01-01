@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Day 28 道の駅訪問スタンプ帳</title>
+<script>
+try{
+  if(location.hostname==='yamatokunchannel.github.io' && localStorage.getItem('100days-consent')!=='yes'){
+    location.replace('notice.html?from=day28.html');
+  }
+}catch(e){}
+</script>
+<style>
+:root{
+  --bg:#fff7ed; --card:#ffffff; --ink:#263238; --sub:#607d8b; --line:#f0dcc8;
+  --orange:#e65100; --orange2:#fb8c00; --teal:#00838f; --blue:#1565c0; --green:#2e7d32; --red:#c62828; --purple:#6a1b9a;
+  --shadow:0 10px 30px rgba(93,52,16,.16); --radius:22px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#171923;--card:#232635;--ink:#f5f1ea;--sub:#c7cbd8;--line:#3a3f55;--shadow:0 10px 30px rgba(0,0,0,.45)}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:18px;line-height:1.65;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.wrap{max-width:1080px;margin:0 auto;padding:14px 14px 56px}
+.notice{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;background:#d32f2f;color:#fff;font-weight:900;font-size:20px;text-decoration:none;border-radius:16px;padding:12px 16px;box-shadow:0 6px 18px rgba(211,47,47,.35);text-align:center}
+.notice:active{transform:scale(.99)}
+header{margin-top:14px;border-radius:30px;overflow:hidden;color:#fff;box-shadow:var(--shadow);background:linear-gradient(180deg,#283593 0%,#6a1b9a 28%,#e65100 58%,#ffb300 78%,#00838f 100%);position:relative;padding:34px 22px 28px;text-align:center}
+header:before{content:"⛰️　　🌅　　🚐";display:block;font-size:clamp(34px,8vw,58px);letter-spacing:.08em;text-shadow:0 4px 14px rgba(0,0,0,.35)}
+.day{display:inline-block;margin-top:8px;background:rgba(255,255,255,.92);color:#bf360c;font-weight:900;border-radius:999px;padding:4px 18px;font-size:18px}
+h1{margin:10px 0 4px;font-size:clamp(34px,8vw,58px);line-height:1.2;text-shadow:0 3px 12px rgba(0,0,0,.45)}
+.lead{margin:0;font-size:clamp(18px,4vw,23px);font-weight:700;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
+.stat{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 8px;text-align:center;border-top:8px solid var(--orange2)}
+.stat:nth-child(2){border-top-color:var(--teal)} .stat:nth-child(3){border-top-color:var(--blue)} .stat:nth-child(4){border-top-color:var(--purple)}
+.stat .num{font-size:clamp(38px,9vw,58px);font-weight:900;line-height:1.05;color:var(--orange)}
+.stat:nth-child(2) .num{color:var(--teal)} .stat:nth-child(3) .num{color:var(--blue)} .stat:nth-child(4) .num{color:var(--purple)}
+.stat .label{font-weight:800;font-size:16px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;margin:16px 0;border:1px solid var(--line)}
+h2{margin:0 0 14px;font-size:clamp(25px,6vw,34px);line-height:1.3}
+h2 .sub{display:block;font-size:16px;color:var(--sub);font-weight:700;margin-top:4px}
+.stamps{display:flex;flex-wrap:wrap;gap:12px}
+.stamp{width:104px;height:104px;border-radius:50%;border:4px double currentColor;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px;transform:rotate(-6deg);background:rgba(255,255,255,.45);font-weight:900;line-height:1.25}
+.stamp:nth-child(4n+1){color:#c62828;transform:rotate(-7deg)} .stamp:nth-child(4n+2){color:#1565c0;transform:rotate(5deg)}
+.stamp:nth-child(4n+3){color:#2e7d32;transform:rotate(-3deg)} .stamp:nth-child(4n){color:#6a1b9a;transform:rotate(7deg)}
+.stamp .sname{font-size:15px;word-break:break-all} .stamp .sdate{font-size:13px;margin-top:3px}
+.empty{color:var(--sub);font-weight:700;text-align:center;padding:18px 6px;font-size:19px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field.full{grid-column:1/-1}
+label{font-weight:900;font-size:18px}
+input,select,textarea{width:100%;min-height:56px;border:2px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card);color:var(--ink);font-size:19px}
+textarea{min-height:104px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(251,140,0,.45);border-color:var(--orange2)}
+.photoBox{border:3px dashed var(--orange2);border-radius:18px;padding:16px;text-align:center;background:rgba(251,140,0,.07)}
+.photoBox img{max-width:100%;max-height:340px;border-radius:16px;display:none;margin:0 auto 12px;box-shadow:var(--shadow)}
+.btn{border:0;border-radius:16px;min-height:58px;padding:13px 20px;font-weight:900;font-size:20px;color:#fff;background:linear-gradient(135deg,var(--orange2),var(--orange));box-shadow:0 7px 18px rgba(230,81,0,.32)}
+.btn.teal{background:linear-gradient(135deg,#00acc1,#006064);box-shadow:0 7px 18px rgba(0,131,143,.3)}
+.btn.blue{background:linear-gradient(135deg,#42a5f5,#1565c0);box-shadow:0 7px 18px rgba(21,101,192,.3)}
+.btn.green{background:linear-gradient(135deg,#66bb6a,#2e7d32);box-shadow:0 7px 18px rgba(46,125,50,.3)}
+.btn.gray{background:#607d8b;box-shadow:none}
+.btn.red{background:#c62828;box-shadow:0 7px 18px rgba(198,40,40,.28)}
+.btn.small{min-height:52px;font-size:18px;padding:10px 16px}
+.btn:active{transform:scale(.98)}
+.actions{display:flex;flex-direction:row;flex-wrap:wrap;gap:12px;align-items:flex-start}
+.actions .btn{flex:1 1 200px}
+.msg{display:none;border-radius:16px;padding:15px 18px;font-weight:800;margin:14px 0;background:#e8f5e9;color:#1b5e20;border:2px solid #81c784}
+.msg.warn{background:#fff3e0;color:#7a2e00;border-color:#ffb74d}
+.msg.show{display:block}
+.toolbar{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:6px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-top:16px}
+.visit{background:var(--card);border:1px solid var(--line);border-radius:24px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.photoWrap{position:relative;height:210px;overflow:hidden;flex:none;background:linear-gradient(160deg,#283593,#e65100 62%,#ffb300);display:flex;align-items:center;justify-content:center;color:#fff;font-size:74px}
+.photoWrap img{width:100%;height:230px;object-fit:cover;display:block}
+.badge{position:absolute;right:12px;bottom:12px;width:76px;height:76px;font-size:16px;border-radius:50%;border:4px double #c62828;color:#c62828;background:rgba(255,255,255,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;transform:rotate(-8deg);line-height:1.2;text-align:center;padding:6px}
+.badge small{font-size:12px}
+.visitBody{padding:18px;display:flex;flex-direction:column;gap:7px;flex:1}
+.visit h3{margin:0;font-size:27px;line-height:1.3;word-break:break-word}
+.meta{font-weight:800;color:var(--sub)}
+.impression{white-space:pre-wrap;word-break:break-word;margin:4px 0 8px}
+.tag{display:inline-block;background:#fff3e0;color:#bf360c;border:2px solid #ffb74d;border-radius:999px;padding:1px 12px;font-weight:900;font-size:15px;vertical-align:middle;margin-left:6px}
+.visitBtns{display:flex;gap:10px;margin-top:auto}
+.visitBtns .btn{flex:1}
+.hint{color:var(--sub);font-weight:700}
+.modalBack{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;align-items:center;justify-content:center;padding:18px}
+.modalBack.show{display:flex}
+.modal{background:var(--card);color:var(--ink);border-radius:24px;max-width:520px;width:100%;padding:26px;box-shadow:var(--shadow)}
+.modal p{font-size:20px;font-weight:800;white-space:pre-wrap;margin:0 0 20px}
+footer{text-align:center;color:var(--sub);font-weight:700;padding:8px}
+@media(max-width:680px){
+  .stats{grid-template-columns:1fr 1fr}
+  form,.toolbar{grid-template-columns:1fr}
+  .card{padding:18px 15px}
+  .stamp{width:92px;height:92px}
+  .list{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="notice" href="https://yamatokunchannel.github.io/100days/notice.html?from=day28.html">⚠️ ご利用前に必ずお読みください</a>
+
+  <header>
+    <span class="day">100日アプリ開発チャレンジ Day 28</span>
+    <h1>道の駅訪問<br>スタンプ帳</h1>
+    <p class="lead">🚐 旅の思い出を、スタンプみたいに集めよう 🌅</p>
+  </header>
+
+  <section class="stats" aria-label="集計">
+    <div class="stat"><div class="num" id="statCount">0</div><div class="label">🏁 訪問した道の駅</div></div>
+    <div class="stat"><div class="num" id="statPref">0</div><div class="label">🗾 訪れた都道府県</div></div>
+    <div class="stat"><div class="num" id="statYear">0</div><div class="label">📅 今年の訪問</div></div>
+    <div class="stat"><div class="num" id="statPhoto">0</div><div class="label">📷 写真あり</div></div>
+  </section>
+
+  <div class="msg" id="msg" role="status"></div>
+
+  <section class="card">
+    <h2>🔴 わたしのスタンプ<span class="sub">訪問した道の駅が、丸いスタンプになって並びます</span></h2>
+    <div class="stamps" id="stamps"></div>
+  </section>
+
+  <section class="card" id="formCard">
+    <h2 id="formTitle">✏️ 道の駅を記録する</h2>
+    <form id="visitForm">
+      <div class="field full">
+        <label for="name">道の駅の名前 ＊</label>
+        <input id="name" type="text" placeholder="例：道の駅 ○○○○" autocomplete="off" required>
+      </div>
+      <div class="field">
+        <label for="pref">都道府県</label>
+        <select id="pref"></select>
+      </div>
+      <div class="field">
+        <label for="city">市町村</label>
+        <input id="city" type="text" placeholder="例：○○市" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="date">訪問日</label>
+        <input id="date" type="date">
+      </div>
+      <div class="field full">
+        <label for="impression">感想・メモ</label>
+        <textarea id="impression" placeholder="おいしかったもの、景色、車中泊の様子などを書いてください"></textarea>
+      </div>
+      <div class="field full">
+        <label>写真</label>
+        <div class="photoBox">
+          <img id="photoPreview" alt="選んだ写真のプレビュー">
+          <div class="actions">
+            <button type="button" class="btn teal" id="choosePhotoBtn">📷 写真を選ぶ</button>
+            <button type="button" class="btn gray" id="removePhotoBtn" style="display:none">写真を消す</button>
+          </div>
+          <p class="hint">写真は小さく縮小して、この端末の中に保存します。</p>
+          <input id="photoInput" type="file" accept="image/*" hidden>
+        </div>
+      </div>
+      <div class="field full actions">
+        <button type="submit" class="btn" id="saveBtn">🔴 スタンプを押して保存</button>
+        <button type="button" class="btn gray" id="cancelBtn" style="display:none">編集をやめる</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>📖 訪問の記録<span class="sub" id="listCount"></span></h2>
+    <div class="toolbar">
+      <div class="field">
+        <label for="search">🔍 検索</label>
+        <input id="search" type="search" placeholder="駅名・市町村・感想で探す">
+      </div>
+      <div class="field">
+        <label for="prefFilter">都道府県で絞る</label>
+        <select id="prefFilter"><option value="">すべての都道府県</option></select>
+      </div>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="empty" id="listEmpty" style="display:none">まだ記録がありません。上のフォームから最初のスタンプを押しましょう 🚐</div>
+  </section>
+
+  <section class="card">
+    <h2>💾 データの保存・読み込み<span class="sub">記録はこの端末に自動保存されます。大切な記録はときどきバックアップしてください。</span></h2>
+    <div class="actions">
+      <button type="button" class="btn green" id="csvBtn">📄 CSV書き出し</button>
+      <button type="button" class="btn blue" id="jsonBtn">💾 JSONバックアップ</button>
+      <button type="button" class="btn teal" id="importBtn">📂 JSON読み込み</button>
+      <input id="importInput" type="file" accept=".json,application/json" hidden>
+    </div>
+    <div class="actions" style="margin-top:12px">
+      <button type="button" class="btn gray" id="deleteExamplesBtn">例の記録を一括削除</button>
+      <button type="button" class="btn red" id="deleteAllBtn">すべての記録を削除</button>
+    </div>
+  </section>
+
+  <div class="modalBack" id="modalBack" role="dialog" aria-modal="true" aria-labelledby="modalText">
+    <div class="modal">
+      <p id="modalText"></p>
+      <div class="actions">
+        <button type="button" class="btn red" id="modalYes">はい、実行します</button>
+        <button type="button" class="btn gray" id="modalNo">やめる</button>
+      </div>
+    </div>
+  </div>
+  <footer>🚐 安全運転で、よい旅を 🌅</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var KEY="day28-michinoeki-stamp-v1";
+var PREFS=["北海道","青森県","岩手県","宮城県","秋田県","山形県","福島県","茨城県","栃木県","群馬県","埼玉県","千葉県","東京都","神奈川県","新潟県","富山県","石川県","福井県","山梨県","長野県","岐阜県","静岡県","愛知県","三重県","滋賀県","京都府","大阪府","兵庫県","奈良県","和歌山県","鳥取県","島根県","岡山県","広島県","山口県","徳島県","香川県","愛媛県","高知県","福岡県","佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県","沖縄県"];
+var $=function(id){return document.getElementById(id)};
+var records=[], editingId=null, currentPhoto="";
+
+function todayStr(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function fmtDate(s){if(!s)return"日付なし";var p=s.split("-");if(p.length!==3)return s;return p[0]+"年"+Number(p[1])+"月"+Number(p[2])+"日"}
+function validPhoto(v){return typeof v==="string"&&/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v)}
+function shortDate(s){if(!s)return"";var p=s.split("-");return p.length===3?p[0]+"."+p[1]+"."+p[2]:s}
+
+function examples(){
+  return [
+    {id:uid()+"a",name:"道の駅 ○○高原（例）",pref:"長野県",city:"○○町",date:todayStr(),impression:"【例】朝の山並みがきれいでした。地元の野菜とソフトクリームがおいしかったです。",photo:"",isExample:true},
+    {id:uid()+"b",name:"道の駅 海の見える丘（例）",pref:"静岡県",city:"○○市",date:todayStr(),impression:"【例】海を見ながら休憩しました。夕日がとてもきれいでした。",photo:"",isExample:true},
+    {id:uid()+"c",name:"道の駅 ふるさと市場（例）",pref:"埼玉県",city:"○○市",date:todayStr(),impression:"【例】地元のお土産がたくさんありました。また立ち寄りたいです。",photo:"",isExample:true}
+  ];
+}
+function load(){
+  try{
+    var raw=localStorage.getItem(KEY);
+    if(!raw){records=examples();save(true);return}
+    var data=JSON.parse(raw);
+    records=Array.isArray(data)?data:(data.records||[]);
+  }catch(e){records=[]}
+}
+function save(silent){
+  try{
+    localStorage.setItem(KEY,JSON.stringify({app:"day28-michinoeki-stamp",version:1,records:records}));
+    return true;
+  }catch(e){
+    if(!silent)showMsg("保存できませんでした。写真が大きすぎるか、端末の保存容量がいっぱいの可能性があります。写真を消すか、古い記録を削除してからもう一度お試しください。",true);
+    return false;
+  }
+}
+var msgTimer=null;
+function showMsg(text,warn){
+  var m=$("msg");m.textContent=text;m.className="msg show"+(warn?" warn":"");
+  clearTimeout(msgTimer);msgTimer=setTimeout(function(){m.className="msg"},7000);
+  m.scrollIntoView({behavior:"smooth",block:"center"});
+}
+
+var modalCallback=null;
+function askConfirm(text,cb){$("modalText").textContent=text;modalCallback=cb;$("modalBack").className="modalBack show";$("modalNo").focus()}
+$("modalYes").addEventListener("click",function(){$("modalBack").className="modalBack";var cb=modalCallback;modalCallback=null;if(cb)cb()});
+$("modalNo").addEventListener("click",function(){$("modalBack").className="modalBack";modalCallback=null});
+function fillPrefs(){
+  var sel=$("pref");sel.innerHTML='<option value="">選んでください</option>'+PREFS.map(function(p){return'<option value="'+p+'">'+p+"</option>"}).join("");
+  var f=$("prefFilter");
+  PREFS.forEach(function(p){var o=document.createElement("option");o.value=p;o.textContent=p;f.appendChild(o)});
+}
+
+function sorted(){
+  return records.slice().sort(function(a,b){return String(b.date||"").localeCompare(String(a.date||""))||String(b.id).localeCompare(String(a.id))});
+}
+function render(){
+  var year=String(new Date().getFullYear());
+  var prefs={};records.forEach(function(r){if(r.pref)prefs[r.pref]=1});
+  $("statCount").textContent=records.length;
+  $("statPref").textContent=Object.keys(prefs).length;
+  $("statYear").textContent=records.filter(function(r){return String(r.date||"").slice(0,4)===year}).length;
+  $("statPhoto").textContent=records.filter(function(r){return !!r.photo}).length;
+
+  var st=$("stamps");
+  if(!records.length){st.innerHTML='<div class="empty">まだスタンプがありません。最初の道の駅を記録しましょう 🚐</div>'}
+  else{
+    st.innerHTML=sorted().map(function(r){
+      var n=String(r.name||"").replace(/^道の駅\s*/,"");
+      return '<div class="stamp"><span>🚐</span><span class="sname">'+esc(n)+'</span><span class="sdate">'+esc(shortDate(r.date))+"</span></div>";
+    }).join("");
+  }
+
+  var q=$("search").value.trim().toLowerCase(), pf=$("prefFilter").value;
+  var view=sorted().filter(function(r){
+    if(pf&&r.pref!==pf)return false;
+    if(!q)return true;
+    return [r.name,r.pref,r.city,r.impression].join(" ").toLowerCase().indexOf(q)>=0;
+  });
+  $("listCount").textContent="全"+records.length+"件"+(view.length!==records.length?"（表示中 "+view.length+"件）":"");
+  $("listEmpty").style.display=view.length?"none":"block";
+  $("listEmpty").textContent=records.length?"条件に合う記録がありません。検索の言葉を変えてみてください。":"まだ記録がありません。上のフォームから最初のスタンプを押しましょう 🚐";
+
+  $("list").innerHTML=view.map(function(r){
+    var loc=[r.pref,r.city].filter(Boolean).join(" ")||"所在地未入力";
+    var photo=validPhoto(r.photo)?'<img src="'+esc(r.photo)+'" alt="'+esc(r.name)+'の写真">':"🏞️";
+    return '<article class="visit">'
+      +'<div class="photoWrap">'+photo+'<div class="badge"><span>訪問済</span><small>'+esc(shortDate(r.date))+"</small></div></div>"
+      +'<div class="visitBody"><h3>'+esc(r.name)+(r.isExample?'<span class="tag">例</span>':"")+"</h3>"
+      +'<div class="meta">📍 '+esc(loc)+"</div>"
+      +'<div class="meta">📅 '+esc(fmtDate(r.date))+"</div>"
+      +(r.impression?'<p class="impression">'+esc(r.impression)+"</p>":"")
+      +'<div class="visitBtns"><button type="button" class="btn blue small" data-edit="'+esc(r.id)+'">✏️ 編集</button>'
+      +'<button type="button" class="btn red small" data-del="'+esc(r.id)+'">🗑️ 削除</button></div>'
+      +"</div></article>";
+  }).join("");
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-edit]"),function(b){
+    b.addEventListener("click",function(){startEdit(b.getAttribute("data-edit"))});
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-del]"),function(b){
+    b.addEventListener("click",function(){removeRecord(b.getAttribute("data-del"))});
+  });
+}
+
+function setPhoto(dataUrl){
+  currentPhoto=dataUrl||"";
+  var img=$("photoPreview");
+  if(currentPhoto){img.src=currentPhoto;img.style.display="block";$("removePhotoBtn").style.display=""}
+  else{img.removeAttribute("src");img.style.display="none";$("removePhotoBtn").style.display="none"}
+}
+function resetForm(){
+  editingId=null;setPhoto("");
+  $("visitForm").reset();$("date").value=todayStr();
+  $("formTitle").textContent="✏️ 道の駅を記録する";
+  $("saveBtn").textContent="🔴 スタンプを押して保存";
+  $("cancelBtn").style.display="none";
+}
+function startEdit(id){
+  var r=records.filter(function(x){return x.id===id})[0];if(!r)return;
+  editingId=id;
+  $("name").value=r.name||"";$("pref").value=r.pref||"";$("city").value=r.city||"";
+  $("date").value=r.date||todayStr();$("impression").value=r.impression||"";
+  setPhoto(r.photo||"");
+  $("formTitle").textContent="✏️ 記録を編集する";
+  $("saveBtn").textContent="💾 変更を保存";
+  $("cancelBtn").style.display="";
+  $("formCard").scrollIntoView({behavior:"smooth"});
+  $("name").focus();
+}
+function removeRecord(id){
+  var r=records.filter(function(x){return x.id===id})[0];if(!r)return;
+  askConfirm("「"+r.name+"」の記録を削除しますか？\nこの操作は取り消せません。",function(){
+    records=records.filter(function(x){return x.id!==id});
+    if(editingId===id)resetForm();
+    save();render();showMsg("🗑️ 記録を削除しました。");
+  });
+}
+
+$("choosePhotoBtn").addEventListener("click",function(){$("photoInput").click()});
+$("removePhotoBtn").addEventListener("click",function(){setPhoto("");$("photoInput").value=""});
+$("photoInput").addEventListener("change",function(){
+  var file=this.files&&this.files[0];if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    var img=new Image();
+    img.onload=function(){
+      var max=900,scale=Math.min(1,max/Math.max(img.width,img.height));
+      var canvas=document.createElement("canvas");
+      canvas.width=Math.max(1,Math.round(img.width*scale));
+      canvas.height=Math.max(1,Math.round(img.height*scale));
+      canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+      try{setPhoto(canvas.toDataURL("image/jpeg",0.82));showMsg("📷 写真を選びました。「保存」ボタンを押すと記録されます。")}
+      catch(e){showMsg("この写真は読み込めませんでした。別の写真をお試しください。",true)}
+    };
+    img.onerror=function(){showMsg("この写真は読み込めませんでした。別の写真をお試しください。",true)};
+    img.src=reader.result;
+  };
+  reader.onerror=function(){showMsg("写真を読み込めませんでした。",true)};
+  reader.readAsDataURL(file);
+});
+
+$("visitForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  var name=$("name").value.trim();
+  if(!name){showMsg("道の駅の名前を入れてください。",true);$("name").focus();return}
+  var rec={
+    id:editingId||uid(),name:name,pref:$("pref").value,city:$("city").value.trim(),
+    date:$("date").value||todayStr(),impression:$("impression").value.trim(),
+    photo:currentPhoto,isExample:false
+  };
+  var before=records.slice();
+  if(editingId){
+    var old=records.filter(function(x){return x.id===editingId})[0];
+    if(old&&old.isExample&&name===old.name)rec.isExample=true;
+    records=records.map(function(x){return x.id===editingId?rec:x});
+  }else records.push(rec);
+
+  if(save(true)){
+    showMsg(editingId?"💾 変更を保存しました。":"🔴 スタンプを押しました！「"+name+"」を記録しました。");
+    resetForm();render();return;
+  }
+  // 写真が原因で保存できない場合は、写真なしで保存を試みる
+  if(rec.photo){
+    rec.photo="";
+    records=editingId?before.map(function(x){return x.id===editingId?rec:x}):before.concat([rec]);
+    if(save(true)){
+      showMsg("記録は保存しましたが、写真は保存できませんでした。端末の保存容量がいっぱいの可能性があります。古い写真付き記録を削除するか、JSONバックアップ後に整理してください。",true);
+      resetForm();render();return;
+    }
+  }
+  records=before;
+  showMsg("保存できませんでした。端末の保存容量がいっぱいの可能性があります。不要な記録を削除してからもう一度お試しください。",true);
+  render();
+});
+$("cancelBtn").addEventListener("click",resetForm);
+$("search").addEventListener("input",render);
+$("prefFilter").addEventListener("change",render);
+
+function download(filename,content,type){
+  var blob=new Blob([content],{type:type});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=filename;
+  document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);
+}
+function stampName(){return todayStr().replace(/-/g,"")}
+$("csvBtn").addEventListener("click",function(){
+  function cell(v){return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'}
+  var lines=[["道の駅名","都道府県","市町村","訪問日","感想・メモ","写真あり","例"].map(cell).join(",")];
+  sorted().forEach(function(r){
+    lines.push([r.name,r.pref,r.city,r.date,r.impression,r.photo?"あり":"",r.isExample?"例":""].map(cell).join(","));
+  });
+  download("day28-michinoeki-"+stampName()+".csv","\uFEFF"+lines.join("\r\n"),"text/csv;charset=utf-8");
+  showMsg("📄 CSVを書き出しました。");
+});
+$("jsonBtn").addEventListener("click",function(){
+  download("day28-michinoeki-backup-"+stampName()+".json",
+    JSON.stringify({app:"day28-michinoeki-stamp",version:1,exportedAt:new Date().toISOString(),records:records},null,2),
+    "application/json");
+  showMsg("💾 JSONバックアップを書き出しました。");
+});
+$("importBtn").addEventListener("click",function(){$("importInput").click()});
+$("importInput").addEventListener("change",function(){
+  var file=this.files&&this.files[0];this.value="";if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    try{
+      var data=JSON.parse(reader.result);
+      var arr=Array.isArray(data)?data:data.records;
+      if(!Array.isArray(arr))throw new Error("bad");
+      var cleaned=arr.filter(function(r){return r&&r.name}).map(function(r){
+        return{id:String(r.id||uid()),name:String(r.name),pref:String(r.pref||""),city:String(r.city||""),
+          date:String(r.date||""),impression:String(r.impression||""),
+          photo:validPhoto(r.photo)?r.photo:"",
+          isExample:!!r.isExample};
+      });
+      askConfirm("JSONファイルの"+cleaned.length+"件で、今の記録"+records.length+"件をすべて置き換えますか？\n今の記録は消えます。",function(){
+        var before=records;records=cleaned;
+        if(!save(true)){records=before;showMsg("読み込んだ記録を保存できませんでした。写真が多すぎる可能性があります。",true);render();return}
+        resetForm();render();showMsg("📂 "+cleaned.length+"件を読み込みました。");
+      });
+    }catch(e){showMsg("このファイルは読み込めませんでした。このアプリのJSONバックアップを選んでください。",true)}
+  };
+  reader.readAsText(file);
+});
+$("deleteExamplesBtn").addEventListener("click",function(){
+  var n=records.filter(function(r){return r.isExample}).length;
+  if(!n){showMsg("例の記録はありません。");return}
+  askConfirm("例の記録"+n+"件をすべて削除しますか？",function(){
+    records=records.filter(function(r){return !r.isExample});
+    save();render();showMsg("例の記録を削除しました。");
+  });
+});
+$("deleteAllBtn").addEventListener("click",function(){
+  if(!records.length){showMsg("記録はありません。");return}
+  askConfirm("すべての記録"+records.length+"件を削除しますか？\nこの操作は取り消せません。",function(){
+    records=[];resetForm();save();render();showMsg("すべての記録を削除しました。");
+  });
+});
+
+fillPrefs();
+load();
+resetForm();
+render();
+})();
+</script>
+</body>
+</html>

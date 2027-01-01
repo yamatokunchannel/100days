@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Day 21 キャンピングカー燃費管理</title>
+<style>
+:root{
+  --bg:#fff7ed; --card:#ffffff; --ink:#263238; --sub:#607d8b; --line:#ffe0b2;
+  --orange:#f97316; --orange2:#ea580c; --teal:#0d9488; --sky:#0284c7;
+  --green:#16a34a; --amber:#d97706; --red:#dc2626; --pink:#db2777;
+  --shadow:0 10px 28px rgba(194,65,12,.14),0 2px 8px rgba(38,50,56,.08);
+  --radius:22px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#171310;--card:#26201b;--ink:#fff7ed;--sub:#cfc4b8;--line:#4a3a2c;
+  --shadow:0 10px 28px rgba(0,0,0,.45),0 2px 8px rgba(0,0,0,.35);}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic",Meiryo,sans-serif;
+  font-size:18px;line-height:1.6;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:1060px;margin:0 auto;padding:0 16px 48px}
+
+/* ===== ヘッダー ===== */
+header.hero{
+  background:
+    radial-gradient(ellipse 90% 55% at 78% 108%,rgba(255,213,79,.95) 0%,rgba(255,213,79,0) 55%),
+    linear-gradient(180deg,#1e3a8a 0%,#0369a1 30%,#0d9488 52%,#f59e0b 78%,#ea580c 100%);
+  color:#fff;padding:22px 16px 0;overflow:hidden;position:relative}
+.hero-in{max-width:1060px;margin:0 auto;position:relative;z-index:2}
+.notice-btn{display:flex;align-items:center;justify-content:center;gap:8px;
+  background:#dc2626;color:#fff;font-weight:800;font-size:18px;text-decoration:none;
+  border:3px solid #fff;border-radius:999px;padding:12px 18px;min-height:56px;
+  box-shadow:0 6px 18px rgba(0,0,0,.35);text-align:center}
+.notice-btn:active{transform:scale(.98)}
+.day-badge{display:inline-block;margin-top:26px;background:rgba(255,255,255,.22);
+  border:2px solid rgba(255,255,255,.75);border-radius:999px;padding:4px 18px;
+  font-weight:800;letter-spacing:.14em;font-size:16px}
+h1{margin:10px 0 4px;font-size:clamp(34px,7.5vw,58px);line-height:1.18;font-weight:900;
+  text-shadow:0 3px 14px rgba(0,0,0,.35)}
+.hero p.lead{margin:6px 0 0;font-size:clamp(17px,3.6vw,21px);font-weight:700;
+  text-shadow:0 2px 8px rgba(0,0,0,.4)}
+.mountains{display:block;width:100%;height:74px;margin-top:18px}
+.hero-avg{max-width:1060px;margin:-6px auto 0;position:relative;z-index:3;padding:0 16px}
+.avg-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);
+  padding:20px 22px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;
+  border-top:8px solid var(--orange)}
+.avg-label{font-size:19px;font-weight:800;color:var(--sub)}
+.avg-num{font-size:clamp(52px,11vw,84px);font-weight:900;line-height:1;color:var(--orange2);
+  font-variant-numeric:tabular-nums}
+.avg-num small{font-size:.38em;color:var(--sub);font-weight:800;margin-left:4px}
+.avg-side{flex:1 1 240px;min-width:220px}
+.gauge{height:18px;border-radius:999px;background:linear-gradient(90deg,#fca5a5,#fcd34d 45%,#6ee7b7 75%,#0d9488);
+  position:relative;margin:8px 0 4px}
+.gauge i{position:absolute;top:-5px;width:8px;height:28px;border-radius:4px;background:var(--ink);
+  border:2px solid var(--card);transform:translateX(-50%);transition:left .5s}
+.gauge-scale{position:relative;height:22px;font-size:14px;color:var(--sub);font-weight:700}
+.gauge-scale span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.gauge-scale span:first-child{transform:none}
+.gauge-scale span:last-child{transform:translateX(-100%)}
+.avg-note{font-size:16px;color:var(--sub);font-weight:700;margin-top:6px}
+
+/* ===== 統計 ===== */
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:18px}
+@media(min-width:760px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);
+  padding:16px 14px;text-align:center;border-bottom:7px solid var(--sky)}
+.stat:nth-child(2){border-bottom-color:var(--teal)}
+.stat:nth-child(3){border-bottom-color:var(--pink)}
+.stat:nth-child(4){border-bottom-color:var(--amber)}
+.stat .ic{font-size:30px;line-height:1.2}
+.stat .lab{font-size:16px;font-weight:800;color:var(--sub)}
+.stat .val{font-size:clamp(24px,5.4vw,34px);font-weight:900;line-height:1.25;font-variant-numeric:tabular-nums}
+.stat .val small{font-size:.55em;color:var(--sub)}
+
+/* ===== カード共通 ===== */
+section.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);
+  padding:22px 20px;margin-top:22px}
+h2{margin:0 0 6px;font-size:clamp(24px,5vw,30px);font-weight:900}
+h2 .ic{margin-right:6px}
+.card .hint{color:var(--sub);font-size:16px;margin:0 0 16px;font-weight:600}
+
+/* ===== フォーム ===== */
+.form-grid{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:700px){.form-grid{grid-template-columns:1fr 1fr}}
+.field label{display:block;font-weight:800;font-size:18px;margin-bottom:6px}
+.field .unit{color:var(--sub);font-size:15px;font-weight:700}
+.field input,.field select,.field textarea{width:100%;min-height:60px;padding:12px 14px;
+  border:3px solid var(--line);border-radius:16px;background:var(--bg);
+  font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}
+.field textarea{font-size:18px;min-height:60px;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--orange)}
+.full{grid-column:1/-1}
+.preview{grid-column:1/-1;background:linear-gradient(120deg,#fff7ed,#ffedd5);
+  border:3px dashed var(--orange);border-radius:16px;padding:14px 16px;
+  font-size:19px;font-weight:800;color:#9a3412;text-align:center;min-height:60px;
+  display:flex;align-items:center;justify-content:center}
+@media (prefers-color-scheme:dark){.preview{background:#3a2a1a;color:#fed7aa}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:60px;padding:13px 24px;border:none;border-radius:999px;
+  font-size:20px;font-weight:900;text-decoration:none;transition:transform .08s}
+.btn:active{transform:scale(.97)}
+.btn-main{background:linear-gradient(120deg,#f59e0b,#ea580c);color:#fff;width:100%;
+  font-size:23px;min-height:68px;box-shadow:0 8px 20px rgba(234,88,12,.4)}
+.btn-sub{background:var(--bg);color:var(--ink);border:3px solid var(--line)}
+.btn-teal{background:linear-gradient(120deg,#14b8a6,#0d9488);color:#fff;box-shadow:0 6px 16px rgba(13,148,136,.35)}
+.btn-sky{background:linear-gradient(120deg,#38bdf8,#0284c7);color:#fff;box-shadow:0 6px 16px rgba(2,132,199,.35)}
+.btn-red{background:#dc2626;color:#fff}
+.btn-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+.btn-row .btn{flex:1 1 200px}
+.msg{display:none;border-radius:16px;padding:14px 16px;font-weight:800;font-size:18px;margin-top:16px;text-align:center}
+.msg.ok{display:block;background:#dcfce7;color:#166534}
+.msg.err{display:block;background:#fee2e2;color:#991b1b}
+@media (prefers-color-scheme:dark){.msg.ok{background:#14532d;color:#bbf7d0}.msg.err{background:#7f1d1d;color:#fecaca}}
+
+/* ===== グラフ ===== */
+.chart{display:flex;align-items:flex-end;gap:10px;min-height:170px;padding-top:8px;overflow:hidden}
+.bar-col{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}
+.bar-val{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums}
+.bar{width:min(52px,86%);border-radius:12px 12px 4px 4px;min-height:8px;
+  background:linear-gradient(180deg,#fbbf24,#ea580c)}
+.bar.good{background:linear-gradient(180deg,#34d399,#0d9488)}
+.bar.low{background:linear-gradient(180deg,#fca5a5,#dc2626)}
+.bar-lab{font-size:13px;color:var(--sub);font-weight:700;margin-top:6px;white-space:nowrap}
+.empty{text-align:center;color:var(--sub);font-weight:700;padding:26px 10px;font-size:18px}
+
+/* ===== 履歴 ===== */
+.toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:16px}
+.toolbar select{min-height:56px;padding:10px 14px;border:3px solid var(--line);
+  border-radius:999px;background:var(--bg);font-size:18px;font-weight:800;flex:1 1 200px}
+.count{font-weight:900;font-size:18px}
+.rec{border:3px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px;
+  display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:var(--bg)}
+.rec-main{flex:1 1 260px;min-width:240px}
+.rec-date{font-size:21px;font-weight:900}
+.ex-tag{display:inline-block;background:#f59e0b;color:#fff;border-radius:999px;
+  font-size:14px;font-weight:900;padding:1px 12px;vertical-align:3px;margin-left:6px}
+.rec-detail{color:var(--sub);font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
+.rec-memo{font-weight:700;font-size:17px}
+.rec-fuel{text-align:center;min-width:128px}
+.rec-fuel .n{font-size:38px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
+.rec-fuel .u{font-size:15px;font-weight:800;color:var(--sub)}
+.c-good{color:var(--teal)} .c-mid{color:var(--amber)} .c-low{color:var(--red)} .c-none{color:var(--sub)}
+.rec-btns{display:flex;gap:10px;flex:1 1 100%}
+.rec-btns .btn{flex:1;min-height:54px;font-size:18px;padding:10px}
+@media(min-width:760px){.rec-btns{flex:0 0 auto}.rec-btns .btn{flex:0 0 auto;padding:10px 26px}}
+
+/* ===== 旅の概算 ===== */
+.trip-out{margin-top:16px;background:linear-gradient(120deg,#ecfeff,#e0f2fe);
+  border:3px dashed var(--sky);border-radius:16px;padding:16px;text-align:center;
+  font-size:20px;font-weight:900;color:#075985;min-height:64px;
+  display:flex;align-items:center;justify-content:center}
+@media (prefers-color-scheme:dark){.trip-out{background:#0c2a3d;color:#bae6fd}}
+
+/* ===== モーダル ===== */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(20,12,4,.62);z-index:50;
+  align-items:center;justify-content:center;padding:18px}
+.modal-bg.show{display:flex}
+.modal{background:var(--card);border-radius:24px;max-width:520px;width:100%;
+  padding:26px 22px;box-shadow:0 24px 60px rgba(0,0,0,.45);text-align:center}
+.modal .big-ic{font-size:52px;line-height:1.2}
+.modal h3{margin:6px 0;font-size:25px;font-weight:900}
+.modal p{color:var(--sub);font-weight:700;margin:0 0 8px}
+.modal .btn-row .btn{flex:1 1 150px}
+footer{text-align:center;color:var(--sub);font-weight:700;font-size:15px;margin-top:30px;padding:0 16px}
+input[type=file]{display:none}
+@media(max-width:480px){.day-badge{font-size:14px;letter-spacing:.05em;padding:4px 14px}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-in">
+    <a class="notice-btn" href="https://yamatokunchannel.github.io/100days/notice.html?from=day21.html">⚠️ ご利用前に必ずお読みください</a>
+    <span class="day-badge">DAY 21 ／ 100日アプリ開発チャレンジ</span>
+    <h1>🚐 キャンピングカー<br>燃費管理 ⛽</h1>
+    <p class="lead">給油のたびに記録するだけ。燃費は自動で計算します🌅</p>
+  </div>
+  <svg class="mountains" viewBox="0 0 1200 90" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0,90 L0,58 L180,18 L330,62 L520,8 L700,58 L880,22 L1040,60 L1200,30 L1200,90 Z" fill="#134e4a" opacity=".55"/>
+    <path d="M0,90 L0,74 L220,38 L420,78 L640,34 L860,76 L1060,44 L1200,70 L1200,90 Z" fill="#0f2e2b" opacity=".8"/>
+  </svg>
+</header>
+
+<div class="hero-avg">
+  <div class="avg-card">
+    <div>
+      <div class="avg-label">🌟 平均燃費</div>
+      <div class="avg-num"><span id="avgFuel">―</span><small>km/L</small></div>
+    </div>
+    <div class="avg-side">
+      <div class="gauge"><i id="gaugePin" style="left:0%"></i></div>
+      <div class="gauge-scale"><span style="left:0%">0</span><span style="left:33.3%">5</span><span style="left:66.7%">10</span><span style="left:100%">15 km/L</span></div>
+      <div class="avg-note" id="avgNote">給油を2回記録すると燃費が出ます</div>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+
+  <div class="stats">
+    <div class="stat"><div class="ic">🛣️</div><div class="lab">記録した走行距離</div><div class="val" id="stDist">0<small> km</small></div></div>
+    <div class="stat"><div class="ic">⛽</div><div class="lab">給油量の合計</div><div class="val" id="stLiters">0<small> L</small></div></div>
+    <div class="stat"><div class="ic">💴</div><div class="lab">ガソリン代の合計</div><div class="val" id="stCost">0<small> 円</small></div></div>
+    <div class="stat"><div class="ic">🧮</div><div class="lab">1kmあたりの燃料費</div><div class="val" id="stPerKm">―<small> 円</small></div></div>
+  </div>
+
+  <section class="card" id="formCard">
+    <h2><span class="ic">⛽</span><span id="formTitle">給油を記録する</span></h2>
+    <p class="hint">満タン給油のたびに、走行距離（オドメーター）と給油量を入れてください。前回との距離から燃費を自動計算します。</p>
+    <form id="fuelForm" novalidate>
+      <div class="form-grid">
+        <div class="field">
+          <label for="fDate">📅 給油した日</label>
+          <input type="date" id="fDate" required>
+        </div>
+        <div class="field">
+          <label for="fOdo">🛣️ 走行距離 <span class="unit">（オドメーター・km）</span></label>
+          <input type="number" id="fOdo" inputmode="decimal" min="0" step="0.1" placeholder="例：12345" required>
+        </div>
+        <div class="field">
+          <label for="fLiters">⛽ 給油量 <span class="unit">（L）</span></label>
+          <input type="number" id="fLiters" inputmode="decimal" min="0" step="0.01" placeholder="例：38.50" required>
+        </div>
+        <div class="field">
+          <label for="fAmount">💴 金額 <span class="unit">（円）</span></label>
+          <input type="number" id="fAmount" inputmode="numeric" min="0" step="1" placeholder="例：6200">
+        </div>
+        <div class="field full">
+          <label for="fMemo">📝 メモ <span class="unit">（スタンド名・行き先など）</span></label>
+          <input type="text" id="fMemo" maxlength="60" placeholder="例：道の駅の近くのスタンド">
+        </div>
+        <div class="preview" id="preview">入力すると、ここに燃費の見込みが出ます 👀</div>
+      </div>
+      <div class="btn-row">
+        <button type="submit" class="btn btn-main" id="submitBtn">✅ この給油を記録する</button>
+      </div>
+      <div class="btn-row" id="cancelRow" style="display:none">
+        <button type="button" class="btn btn-sub" id="cancelEdit">✖️ 編集をやめる</button>
+      </div>
+      <div class="msg" id="formMsg" role="status"></div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2><span class="ic">📊</span>燃費の移り変わり</h2>
+    <p class="hint">給油ごとの燃費です。緑は好調、赤は少し悪めの目安です。</p>
+    <div class="chart" id="chart"></div>
+    <div class="empty" id="chartEmpty" style="display:none">まだ燃費の記録がありません。<br>給油を2回記録するとグラフが出ます🌱</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="ic">🗺️</span>次の旅の燃料代を概算</h2>
+    <p class="hint">これまでの平均燃費と平均単価から、予定距離に必要な燃料と費用を概算します。</p>
+    <div class="form-grid">
+      <div class="field">
+        <label for="tripKm">🚐 予定の走行距離 <span class="unit">（km）</span></label>
+        <input type="number" id="tripKm" inputmode="decimal" min="0" step="1" placeholder="例：300">
+      </div>
+      <div class="trip-out" id="tripOut" style="margin-top:0;align-self:end">距離を入れると概算が出ます 🧭</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="ic">📖</span>給油の履歴</h2>
+    <p class="hint">新しい順に表示します。「例」の記録は、使い方の見本です。</p>
+    <div class="toolbar">
+      <select id="monthFilter" aria-label="表示する月"></select>
+      <span class="count" id="recCount"></span>
+    </div>
+    <div id="history"></div>
+    <div class="btn-row">
+      <button type="button" class="btn btn-sub" id="deleteExamples">🧹 例の記録を一括削除</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="ic">💾</span>保存・バックアップ</h2>
+    <p class="hint">記録はこの端末に自動保存されます。大切な記録は、ときどきバックアップを書き出してください。</p>
+    <div class="btn-row">
+      <button type="button" class="btn btn-teal" id="csvBtn">📄 CSVを書き出す</button>
+      <button type="button" class="btn btn-sky" id="jsonBtn">💾 JSONバックアップを書き出す</button>
+    </div>
+    <div class="btn-row">
+      <label class="btn btn-sub" for="jsonFile" style="flex:1 1 200px">📂 JSONバックアップを読み込む</label>
+      <input type="file" id="jsonFile" accept=".json,application/json">
+    </div>
+    <div class="msg" id="dataMsg" role="status"></div>
+  </section>
+
+  <footer>🚐 Day 21 キャンピングカー燃費管理 ／ 100日アプリ開発チャレンジ<br>安全運転で、よい旅を🌅</footer>
+</main>
+
+<div class="modal-bg" id="modalBg" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <div class="big-ic" id="modalIcon">❓</div>
+    <h3 id="modalTitle">確認</h3>
+    <p id="modalText"></p>
+    <div class="btn-row">
+      <button type="button" class="btn btn-sub" id="modalCancel">やめる</button>
+      <button type="button" class="btn btn-red" id="modalOk">実行する</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* 同意確認：公開先 GitHub Pages の Web 版でのみ */
+try{
+  if((location.protocol==="http:"||location.protocol==="https:") &&
+     location.hostname==="yamatokunchannel.github.io" &&
+     localStorage.getItem("100days-consent")!=="yes"){
+    location.replace("https://yamatokunchannel.github.io/100days/notice.html?from=day21.html");
+    return;
+  }
+}catch(e){}
+
+var KEY="day21-camper-fuel-v1";
+var records=null;
+var editingId=null;
+var pendingImport=null;
+var modalAction=null;
+
+function $(id){return document.getElementById(id);}
+function todayStr(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function fmt(n,d){return Number(n).toLocaleString("ja-JP",{minimumFractionDigits:d||0,maximumFractionDigits:d||0});}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+
+function examples(){
+  var now=new Date();
+  function dstr(offset){var d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-offset);
+    return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+  return [
+    {id:uid()+"a",date:dstr(42),odo:10200,liters:40.00,amount:6400,memo:"例：出発前に満タン",example:true},
+    {id:uid()+"b",date:dstr(35),odo:10536,liters:42.00,amount:6720,memo:"例：高速道路を走行",example:true},
+    {id:uid()+"c",date:dstr(21),odo:10920,liters:44.50,amount:7330,memo:"例：山道と道の駅めぐり",example:true},
+    {id:uid()+"d",date:dstr(7), odo:11268,liters:40.00,amount:6480,memo:"例：海沿いをのんびり走行",example:true}
+  ];
+}
+function load(){
+  try{
+    var raw=localStorage.getItem(KEY);
+    if(raw===null){records=examples();save();return;}
+    var parsed=JSON.parse(raw);
+    records=Array.isArray(parsed)?parsed.filter(validRecord):[];
+  }catch(e){records=[];}
+}
+function validRecord(r){
+  return r && typeof r.date==="string" && /^\d{4}-\d{2}-\d{2}$/.test(r.date) &&
+    isFinite(+r.odo) && isFinite(+r.liters) && +r.liters>0;
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(records));}catch(e){}}
+function sorted(){return records.slice().sort(function(a,b){
+  if(a.date!==b.date)return a.date<b.date?-1:1;
+  return (+a.odo)-(+b.odo);});}
+/* 各記録に区間距離・燃費・単価を付ける（古い順） */
+function enriched(){
+  var list=sorted(),prev=null;
+  return list.map(function(r){
+    var o={id:r.id,date:r.date,odo:+r.odo,liters:+r.liters,amount:+r.amount||0,
+           memo:r.memo||"",example:!!r.example,dist:null,fuel:null,price:null};
+    if(prev && o.odo>prev.odo){o.dist=o.odo-prev.odo;o.fuel=o.dist/o.liters;}
+    if(o.amount>0)o.price=o.amount/o.liters;
+    prev=o;return o;
+  });
+}
+function stats(list){
+  var dist=0,litersForFuel=0,liters=0,cost=0,pricedLiters=0,pricedCost=0,fuelCount=0,lastFuel=null;
+  list.forEach(function(r){
+    liters+=r.liters;cost+=r.amount;
+    if(r.dist!=null){dist+=r.dist;litersForFuel+=r.liters;fuelCount++;lastFuel=r.fuel;}
+    if(r.amount>0){pricedLiters+=r.liters;pricedCost+=r.amount;}
+  });
+  return{dist:dist,liters:liters,cost:cost,fuelCount:fuelCount,lastFuel:lastFuel,
+    avgFuel:litersForFuel>0?dist/litersForFuel:null,
+    avgPrice:pricedLiters>0?pricedCost/pricedLiters:null,
+    perKm:(dist>0&&pricedCost>0)?pricedCost/dist:null};
+}
+function fuelClass(f){if(f==null)return"c-none";if(f>=8)return"c-good";if(f>=6)return"c-mid";return"c-low";}
+function dateLabel(s){var p=s.split("-");return p[0]+"年"+(+p[1])+"月"+(+p[2])+"日";}
+
+function showMsg(id,text,ok){
+  var el=$(id);el.textContent=text;el.className="msg "+(ok?"ok":"err");
+  clearTimeout(el._t);el._t=setTimeout(function(){el.className="msg";},5000);
+}
+
+/* ===== 描画 ===== */
+function render(){
+  var list=enriched(),st=stats(list);
+  /* 平均燃費 */
+  if(st.avgFuel!=null){
+    $("avgFuel").textContent=fmt(st.avgFuel,2);
+    $("gaugePin").style.left=Math.min(100,st.avgFuel/15*100)+"%";
+    $("avgNote").textContent="最新は "+fmt(st.lastFuel,2)+" km/L ／ 燃費の記録 "+st.fuelCount+" 回分"+
+      (st.avgPrice?" ／ 平均単価 "+fmt(st.avgPrice,1)+" 円/L":"");
+  }else{
+    $("avgFuel").textContent="―";$("gaugePin").style.left="0%";
+    $("avgNote").textContent=list.length?"もう1回給油を記録すると燃費が出ます":"給油を2回記録すると燃費が出ます";
+  }
+  $("stDist").innerHTML=fmt(st.dist,0)+"<small> km</small>";
+  $("stLiters").innerHTML=fmt(st.liters,1)+"<small> L</small>";
+  $("stCost").innerHTML=fmt(st.cost,0)+"<small> 円</small>";
+  $("stPerKm").innerHTML=(st.perKm!=null?fmt(st.perKm,1):"―")+"<small> 円</small>";
+
+  /* グラフ（直近8回） */
+  var fuelRecs=list.filter(function(r){return r.fuel!=null;}).slice(-8);
+  var chart=$("chart");
+  if(!fuelRecs.length){chart.innerHTML="";chart.style.display="none";$("chartEmpty").style.display="block";}
+  else{
+    chart.style.display="flex";$("chartEmpty").style.display="none";
+    var max=Math.max.apply(null,fuelRecs.map(function(r){return r.fuel;}).concat([10]));
+    chart.innerHTML=fuelRecs.map(function(r){
+      var h=Math.max(10,Math.round(r.fuel/max*118));
+      var cls=r.fuel>=8?" good":(r.fuel<6?" low":"");
+      var p=r.date.split("-");
+      return '<div class="bar-col"><div class="bar-val">'+fmt(r.fuel,1)+'</div>'+
+        '<div class="bar'+cls+'" style="height:'+h+'px"></div>'+
+        '<div class="bar-lab">'+(+p[1])+"/"+(+p[2])+'</div></div>';
+    }).join("");
+  }
+
+  /* 月フィルター */
+  var sel=$("monthFilter"),cur=sel.value;
+  var months=[];list.forEach(function(r){var m=r.date.slice(0,7);if(months.indexOf(m)<0)months.push(m);});
+  months.sort().reverse();
+  sel.innerHTML='<option value="">すべての月</option>'+months.map(function(m){
+    var p=m.split("-");return '<option value="'+m+'">'+p[0]+"年"+(+p[1])+"月</option>";}).join("");
+  if(months.indexOf(cur)>=0)sel.value=cur;
+
+  renderHistory(list);
+  renderTrip(st);
+  updatePreview();
+}
+function renderHistory(list){
+  var month=$("monthFilter").value;
+  var view=list.filter(function(r){return !month||r.date.slice(0,7)===month;}).slice().reverse();
+  $("recCount").textContent=view.length+" 件";
+  var box=$("history");
+  if(!view.length){
+    box.innerHTML='<div class="empty">この月の給油記録はありません🌱<br>上のフォームから記録してください。</div>';
+    return;
+  }
+  box.innerHTML=view.map(function(r){
+    var fuelHtml=r.fuel!=null
+      ?'<div class="n '+fuelClass(r.fuel)+'">'+fmt(r.fuel,2)+'</div><div class="u">km/L</div>'
+      :'<div class="n c-none">―</div><div class="u">最初の記録</div>';
+    var detail="走行距離 "+fmt(r.odo,0)+" km";
+    if(r.dist!=null)detail+=" ／ 前回から "+fmt(r.dist,0)+" km";
+    detail+=" ／ 給油 "+fmt(r.liters,2)+" L";
+    if(r.amount>0)detail+=" ／ "+fmt(r.amount,0)+" 円";
+    if(r.price)detail+="（"+fmt(r.price,1)+" 円/L）";
+    return '<div class="rec"><div class="rec-main">'+
+      '<div class="rec-date">📅 '+dateLabel(r.date)+(r.example?'<span class="ex-tag">例</span>':"")+"</div>"+
+      '<div class="rec-detail">'+esc(detail)+"</div>"+
+      (r.memo?'<div class="rec-memo">📝 '+esc(r.memo)+"</div>":"")+
+      '</div><div class="rec-fuel">'+fuelHtml+"</div>"+
+      '<div class="rec-btns">'+
+      '<button type="button" class="btn btn-sky" data-edit="'+esc(r.id)+'">✏️ 編集</button>'+
+      '<button type="button" class="btn btn-sub" data-del="'+esc(r.id)+'">🗑️ 削除</button>'+
+      "</div></div>";
+  }).join("");
+  Array.prototype.forEach.call(box.querySelectorAll("[data-edit]"),function(b){
+    b.addEventListener("click",function(){startEdit(b.getAttribute("data-edit"));});});
+  Array.prototype.forEach.call(box.querySelectorAll("[data-del]"),function(b){
+    b.addEventListener("click",function(){askDelete(b.getAttribute("data-del"));});});
+}
+function renderTrip(st){
+  var km=parseFloat($("tripKm").value);
+  var out=$("tripOut");
+  if(!isFinite(km)||km<=0){out.textContent="距離を入れると概算が出ます 🧭";return;}
+  if(st.avgFuel==null){out.textContent="平均燃費が出ると概算できます（給油を2回記録してください）⛽";return;}
+  var need=km/st.avgFuel;
+  var text="必要燃料 約 "+fmt(need,1)+" L";
+  if(st.avgPrice)text+=" ／ 燃料代 約 "+fmt(Math.round(need*st.avgPrice),0)+" 円";
+  out.textContent=text+" 🚐💨";
+}
+
+/* ===== フォーム ===== */
+function formValues(){
+  return{date:$("fDate").value,odo:parseFloat($("fOdo").value),
+    liters:parseFloat($("fLiters").value),amount:parseFloat($("fAmount").value)||0,
+    memo:$("fMemo").value.trim()};
+}
+function updatePreview(){
+  var v=formValues(),pv=$("preview");
+  if(!v.date||!isFinite(v.odo)||!isFinite(v.liters)||v.liters<=0){
+    pv.textContent="入力すると、ここに燃費の見込みが出ます 👀";return;}
+  var others=records.filter(function(r){return r.id!==editingId;})
+    .sort(function(a,b){return a.date<b.date?-1:(a.date>b.date?1:(+a.odo)-(+b.odo));});
+  var prev=null;
+  others.forEach(function(r){if(r.date<v.date||(r.date===v.date&&+r.odo<v.odo))prev=r;});
+  var price=v.amount>0?" ／ 単価 "+fmt(v.amount/v.liters,1)+" 円/L":"";
+  if(prev&&v.odo>+prev.odo){
+    var dist=v.odo-(+prev.odo);
+    pv.textContent="前回から "+fmt(dist,0)+" km ／ 燃費 約 "+fmt(dist/v.liters,2)+" km/L"+price+" 🌟";
+  }else if(prev){
+    pv.textContent="⚠️ 走行距離が前回（"+fmt(+prev.odo,0)+" km）以下です。数字をご確認ください"+price;
+  }else{
+    pv.textContent="最初の記録です。次回の給油から燃費が出ます 🌱"+price;
+  }
+}
+["fDate","fOdo","fLiters","fAmount"].forEach(function(id){
+  $(id).addEventListener("input",updatePreview);});
+$("tripKm").addEventListener("input",function(){renderTrip(stats(enriched()));});
+$("monthFilter").addEventListener("change",function(){renderHistory(enriched());});
+
+$("fuelForm").addEventListener("submit",function(ev){
+  ev.preventDefault();
+  var v=formValues();
+  if(!v.date){showMsg("formMsg","📅 給油した日を入れてください",false);$("fDate").focus();return;}
+  if(!isFinite(v.odo)||v.odo<0){showMsg("formMsg","🛣️ 走行距離（オドメーター）を入れてください",false);$("fOdo").focus();return;}
+  if(!isFinite(v.liters)||v.liters<=0){showMsg("formMsg","⛽ 給油量（L）を入れてください",false);$("fLiters").focus();return;}
+  if(v.amount<0){showMsg("formMsg","💴 金額をご確認ください",false);$("fAmount").focus();return;}
+  if(editingId){
+    var r=records.filter(function(x){return x.id===editingId;})[0];
+    if(r){r.date=v.date;r.odo=v.odo;r.liters=v.liters;r.amount=v.amount;r.memo=v.memo;}
+    endEdit();save();render();
+    showMsg("formMsg","✏️ 記録を直しました",true);
+  }else{
+    records.push({id:uid(),date:v.date,odo:v.odo,liters:v.liters,amount:v.amount,memo:v.memo,example:false});
+    save();render();
+    showMsg("formMsg","✅ 給油を記録しました。おつかれさまでした🚐",true);
+  }
+  $("fOdo").value="";$("fLiters").value="";$("fAmount").value="";$("fMemo").value="";
+  $("fDate").value=todayStr();updatePreview();
+});
+function startEdit(id){
+  var r=records.filter(function(x){return x.id===id;})[0];if(!r)return;
+  editingId=id;
+  $("fDate").value=r.date;$("fOdo").value=r.odo;$("fLiters").value=r.liters;
+  $("fAmount").value=r.amount||"";$("fMemo").value=r.memo||"";
+  $("formTitle").textContent="給油記録を直す";
+  $("submitBtn").textContent="💾 直した内容を保存する";
+  $("cancelRow").style.display="flex";
+  updatePreview();
+  $("formCard").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function endEdit(){
+  editingId=null;
+  $("formTitle").textContent="給油を記録する";
+  $("submitBtn").textContent="✅ この給油を記録する";
+  $("cancelRow").style.display="none";
+}
+$("cancelEdit").addEventListener("click",function(){
+  endEdit();
+  $("fOdo").value="";$("fLiters").value="";$("fAmount").value="";$("fMemo").value="";
+  $("fDate").value=todayStr();updatePreview();
+});
+
+/* ===== 確認モーダル ===== */
+function askModal(icon,title,text,okLabel,action){
+  $("modalIcon").textContent=icon;$("modalTitle").textContent=title;
+  $("modalText").textContent=text;$("modalOk").textContent=okLabel;
+  modalAction=action;$("modalBg").classList.add("show");
+  $("modalCancel").focus();
+}
+function closeModal(){$("modalBg").classList.remove("show");modalAction=null;}
+$("modalCancel").addEventListener("click",closeModal);
+$("modalBg").addEventListener("click",function(ev){if(ev.target===this)closeModal();});
+$("modalOk").addEventListener("click",function(){
+  var fn=modalAction;closeModal();if(fn)fn();});
+
+function askDelete(id){
+  var r=records.filter(function(x){return x.id===id;})[0];if(!r)return;
+  askModal("🗑️","この記録を削除しますか？",
+    dateLabel(r.date)+" の給油記録（"+fmt(+r.liters,2)+" L）を削除します。元には戻せません。",
+    "削除する",function(){
+      records=records.filter(function(x){return x.id!==id;});
+      if(editingId===id)endEdit();
+      save();render();showMsg("dataMsg","🗑️ 記録を削除しました",true);
+    });
+}
+$("deleteExamples").addEventListener("click",function(){
+  var n=records.filter(function(r){return r.example;}).length;
+  if(!n){showMsg("dataMsg","例の記録はもうありません🌱",true);return;}
+  askModal("🧹","例の記録を削除しますか？",
+    "「例」と付いた見本の記録 "+n+" 件をまとめて削除します。ご自身の記録は残ります。",
+    "例を削除する",function(){
+      records=records.filter(function(r){return !r.example;});
+      save();render();showMsg("dataMsg","🧹 例の記録を削除しました",true);
+    });
+});
+
+/* ===== CSV / JSON ===== */
+function download(name,content,type){
+  var blob=new Blob([content],{type:type});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},400);
+}
+$("csvBtn").addEventListener("click",function(){
+  var list=enriched();
+  var rows=[["日付","走行距離(km)","前回からの距離(km)","給油量(L)","金額(円)","単価(円/L)","燃費(km/L)","メモ"]];
+  list.forEach(function(r){
+    rows.push([r.date,r.odo,r.dist!=null?r.dist.toFixed(1):"",r.liters,
+      r.amount||"",r.price?r.price.toFixed(1):"",r.fuel?r.fuel.toFixed(2):"",
+      (r.example?"【例】":"")+(r.memo||"")]);
+  });
+  var csv="﻿"+rows.map(function(row){
+    return row.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"';}).join(",");
+  }).join("\r\n");
+  download("camper-fuel-"+todayStr()+".csv",csv,"text/csv;charset=utf-8");
+  showMsg("dataMsg","📄 CSVを書き出しました",true);
+});
+$("jsonBtn").addEventListener("click",function(){
+  download("camper-fuel-backup-"+todayStr()+".json",
+    JSON.stringify({app:"day21-camper-fuel",exportedAt:new Date().toISOString(),records:records},null,2),
+    "application/json");
+  showMsg("dataMsg","💾 JSONバックアップを書き出しました",true);
+});
+$("jsonFile").addEventListener("change",function(){
+  var file=this.files&&this.files[0];this.value="";
+  if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    try{
+      var data=JSON.parse(String(reader.result));
+      var arr=Array.isArray(data)?data:data.records;
+      if(!Array.isArray(arr))throw new Error("format");
+      pendingImport=arr.filter(validRecord).map(function(r){
+        return{id:r.id||uid(),date:r.date,odo:+r.odo,liters:+r.liters,
+               amount:+r.amount||0,memo:r.memo||"",example:!!r.example};});
+      askModal("📂","バックアップを読み込みますか？",
+        "今の記録 "+records.length+" 件を、ファイルの記録 "+pendingImport.length+" 件に置き換えます。元には戻せません。",
+        "置き換える",function(){
+          records=pendingImport;pendingImport=null;endEdit();
+          save();render();showMsg("dataMsg","📂 バックアップを読み込みました",true);
+        });
+    }catch(e){
+      showMsg("dataMsg","⚠️ このファイルは読み込めませんでした。JSONバックアップのファイルをお選びください",false);
+    }
+  };
+  reader.readAsText(file);
+});
+
+/* ===== 初期化 ===== */
+load();
+$("fDate").value=todayStr();
+render();
+})();
+</script>
+</body>
+</html>

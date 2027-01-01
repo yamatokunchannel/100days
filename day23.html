@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Day 23 車中泊持ち物チェック</title>
+<style>
+  :root{
+    --bg:#fff7ed; --card:#ffffff; --ink:#1f2937; --sub:#6b7280; --line:#f0ddc8;
+    --accent:#ea580c; --accent2:#0e7490; --ok:#16a34a; --danger:#dc2626;
+    --chip:#ffedd5; --input:#fffdf9; --shadow:0 10px 28px rgba(154,52,18,.14);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#111827; --card:#1f2937; --ink:#f9fafb; --sub:#cbd5e1; --line:#374151;
+      --chip:#374151; --input:#111827; --shadow:0 10px 28px rgba(0,0,0,.45); }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic",Meiryo,system-ui,sans-serif;
+    font-size:18px;line-height:1.6;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  .wrap{max-width:980px;margin:0 auto;padding:0 14px 48px}
+
+  .notice{display:block;margin:14px 0 0;background:var(--danger);color:#fff;text-align:center;
+    font-weight:800;font-size:19px;text-decoration:none;padding:14px 12px;border-radius:14px;
+    box-shadow:0 6px 16px rgba(220,38,38,.35)}
+  .notice:active{transform:translateY(1px)}
+
+  header.hero{position:relative;overflow:hidden;margin:14px 0 18px;border-radius:26px;color:#fff;
+    background:linear-gradient(160deg,#f59e0b 0%,#f97316 28%,#db2777 58%,#155e75 100%);
+    box-shadow:var(--shadow);padding:34px 22px 88px}
+  header.hero .day{display:inline-block;background:rgba(255,255,255,.22);border:2px solid rgba(255,255,255,.55);
+    padding:2px 14px;border-radius:999px;font-weight:800;letter-spacing:.06em}
+  header.hero h1{margin:12px 0 6px;font-size:clamp(34px,7vw,56px);line-height:1.2;font-weight:900;
+    text-shadow:0 3px 12px rgba(0,0,0,.25)}
+  header.hero p{margin:0;font-size:clamp(17px,3.4vw,21px);font-weight:700;text-shadow:0 2px 8px rgba(0,0,0,.3)}
+  header.hero svg{position:absolute;left:0;right:0;bottom:-2px;width:100%;height:82px;display:block}
+
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+  .stat{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:14px 8px;text-align:center}
+  .stat .num{font-size:clamp(36px,8vw,54px);font-weight:900;line-height:1.1}
+  .stat .lbl{font-weight:800;color:var(--sub);font-size:16px}
+  .stat.done .num{color:var(--ok)} .stat.left .num{color:var(--accent)} .stat.pct .num{color:var(--accent2)}
+  .barwrap{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:16px 18px;margin-bottom:18px}
+  .barwrap .barlabel{font-weight:900;font-size:20px;margin-bottom:8px}
+  .bar{height:30px;border-radius:999px;background:var(--chip);overflow:hidden}
+  .bar>div{height:100%;width:0;border-radius:999px;transition:width .45s ease;
+    background:linear-gradient(90deg,#f59e0b,#f97316,#16a34a)}
+  @media (prefers-reduced-motion: reduce){ .bar>div{transition:none} }
+
+  .celebrate{display:none;background:linear-gradient(120deg,#16a34a,#0e7490);color:#fff;border-radius:22px;
+    padding:22px 18px;text-align:center;font-size:clamp(24px,5.4vw,34px);font-weight:900;
+    box-shadow:var(--shadow);margin-bottom:18px;line-height:1.4}
+  .celebrate.show{display:block}
+  .celebrate small{display:block;font-size:18px;font-weight:700;margin-top:4px}
+
+  section.card{background:var(--card);border-radius:22px;box-shadow:var(--shadow);padding:20px 18px;margin-bottom:18px}
+  section.card h2{margin:0 0 14px;font-size:26px;font-weight:900}
+  label.f{display:block;font-weight:800;margin:12px 0 6px}
+  input[type=text],input[type=number],select,textarea{width:100%;background:var(--input);
+    border:2px solid var(--line);border-radius:14px;padding:13px 14px;font-size:19px;min-height:54px}
+  textarea{min-height:64px;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:3px solid #fdba74;border-color:var(--accent)}
+  .row2{display:grid;grid-template-columns:1fr 140px;gap:12px}
+  @media (max-width:560px){ .row2{grid-template-columns:1fr 110px} .stats{gap:8px} }
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:16px;
+    padding:14px 20px;font-size:19px;font-weight:900;min-height:56px;text-decoration:none}
+  .btn.primary{background:linear-gradient(120deg,#f97316,#db2777);color:#fff;width:100%;margin-top:16px;
+    box-shadow:0 8px 18px rgba(219,39,119,.3);font-size:21px}
+  .btn.ghost{background:var(--chip);color:var(--ink)}
+  .btn.danger{background:#fee2e2;color:#991b1b}
+  @media (prefers-color-scheme: dark){ .btn.danger{background:#450a0a;color:#fecaca} }
+  .btn:active{transform:translateY(1px)}
+  #cancelEdit{display:none;width:100%;margin-top:10px}
+  #cancelEdit.show{display:inline-flex}
+
+  .chips{display:flex;flex-wrap:wrap;gap:10px}
+  .chip{border:2px solid #fdba74;background:var(--chip);border-radius:999px;padding:10px 16px;
+    font-size:18px;font-weight:800;min-height:48px}
+  .chip:active{transform:translateY(1px)}
+  .hint{color:var(--sub);font-weight:700;margin:0 0 12px}
+
+  .filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+  .filters select{flex:1 1 200px;width:auto}
+  .filters .btn{flex:1 1 200px}
+  .filters .btn[aria-pressed=true]{background:var(--accent2);color:#fff}
+
+  ul.items{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+  li.item{display:flex;gap:14px;align-items:flex-start;background:var(--input);
+    border:2px solid var(--line);border-radius:18px;padding:14px}
+  li.item.checked{opacity:.72;border-color:#bbf7d0}
+  @media (prefers-color-scheme: dark){ li.item.checked{border-color:#14532d} }
+  .check{flex:0 0 auto;width:60px;height:60px;border-radius:16px;border:3px solid var(--accent);
+    background:var(--card);font-size:36px;font-weight:900;line-height:1;color:#fff;
+    display:flex;align-items:center;justify-content:center}
+  li.item.checked .check{background:var(--ok);border-color:var(--ok)}
+  .item .main{flex:1;min-width:0}
+  .item .name{font-size:23px;font-weight:900;line-height:1.35;overflow-wrap:anywhere}
+  li.item.checked .name{text-decoration:line-through}
+  .badge{display:inline-block;background:#fef3c7;color:#92400e;border-radius:8px;
+    font-size:14px;font-weight:900;padding:1px 8px;margin-left:8px;vertical-align:middle}
+  .item .meta{color:var(--sub);font-weight:700;overflow-wrap:anywhere}
+  .item .acts{display:flex;flex-direction:column;gap:8px;flex:0 0 auto}
+  .item .acts button{border:none;border-radius:12px;padding:10px 14px;font-weight:900;font-size:16px;min-height:46px}
+  .editb{background:var(--chip);color:var(--ink)}
+  .delb{background:#fee2e2;color:#991b1b}
+  @media (prefers-color-scheme: dark){ .delb{background:#450a0a;color:#fecaca} }
+  .empty{text-align:center;color:var(--sub);font-weight:800;font-size:20px;padding:26px 10px}
+
+  .tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+  .tools .btn{width:100%}
+  footer{text-align:center;color:var(--sub);font-weight:700;padding:6px 10px 0}
+
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;
+    padding:18px;z-index:50}
+  .modal.show{display:flex}
+  .modal .box{background:var(--card);border-radius:22px;padding:24px 20px;max-width:440px;width:100%;box-shadow:var(--shadow)}
+  .modal p{font-size:20px;font-weight:800;margin:0 0 18px;line-height:1.5}
+  .modal .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:#111827;color:#fff;font-weight:800;font-size:18px;padding:14px 22px;border-radius:999px;
+    opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:60;max-width:92vw;text-align:center;
+    box-shadow:0 10px 24px rgba(0,0,0,.35)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="notice" href="https://yamatokunchannel.github.io/100days/notice.html?from=day23.html">⚠ ご利用前に必ずお読みください</a>
+
+  <header class="hero">
+    <span class="day">Day 23</span>
+    <h1>🚐 車中泊<br>持ち物チェック</h1>
+    <p>出発前に、忘れ物がないか大きなチェックで確認しましょう。</p>
+    <svg viewBox="0 0 1000 90" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <circle cx="830" cy="26" r="20" fill="#fde68a" opacity=".95"/>
+      <path d="M0,90 L0,62 L180,30 L320,58 L470,18 L620,55 L760,34 L900,60 L1000,42 L1000,90 Z" fill="#134e4a" opacity=".85"/>
+      <path d="M0,90 L0,76 Q250,58 500,74 T1000,70 L1000,90 Z" fill="#0f766e"/>
+    </svg>
+  </header>
+
+  <div class="celebrate" id="celebrate">🎉 全部そろいました！<small>忘れ物なし。気をつけて出発しましょう 🚐💨</small></div>
+
+  <div class="stats" aria-label="進み具合">
+    <div class="stat done"><div class="num" id="statDone">0</div><div class="lbl">✅ そろった</div></div>
+    <div class="stat left"><div class="num" id="statLeft">0</div><div class="lbl">🧳 残り</div></div>
+    <div class="stat pct"><div class="num" id="statPct">0%</div><div class="lbl">📊 進捗</div></div>
+  </div>
+  <div class="barwrap">
+    <div class="barlabel" id="barLabel">持ち物をチェックしましょう</div>
+    <div class="bar" role="progressbar" aria-label="持ち物の進捗" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="barOuter">
+      <div id="barFill"></div>
+    </div>
+  </div>
+
+  <section class="card" aria-labelledby="listTitle">
+    <h2 id="listTitle">🧳 持ち物リスト</h2>
+    <div class="filters">
+      <select id="filterCat" aria-label="カテゴリーで絞り込む">
+        <option value="">すべてのカテゴリー</option>
+      </select>
+      <button type="button" class="btn ghost" id="onlyLeft" aria-pressed="false">残りだけ表示</button>
+    </div>
+    <ul class="items" id="itemList"></ul>
+    <div class="empty" id="emptyMsg" hidden>持ち物がまだありません。<br>下の「よくある持ち物」からワンタップで追加できます。</div>
+  </section>
+
+  <section class="card" aria-labelledby="commonTitle">
+    <h2 id="commonTitle">👆 よくある持ち物</h2>
+    <p class="hint">押すだけでリストに追加できます。</p>
+    <div class="chips" id="commonChips"></div>
+  </section>
+
+  <section class="card" aria-labelledby="formTitle">
+    <h2 id="formTitle">➕ 持ち物を追加</h2>
+    <form id="itemForm">
+      <label class="f" for="fName">品名</label>
+      <input type="text" id="fName" placeholder="例：飲料水" autocomplete="off" required>
+      <div class="row2">
+        <div>
+          <label class="f" for="fCat">カテゴリー</label>
+          <select id="fCat"></select>
+        </div>
+        <div>
+          <label class="f" for="fQty">数量</label>
+          <input type="number" id="fQty" min="1" max="999" step="1" value="1" inputmode="numeric">
+        </div>
+      </div>
+      <label class="f" for="fMemo">メモ（任意）</label>
+      <textarea id="fMemo" placeholder="例：冷蔵庫に入れる、玄関に置いてある など"></textarea>
+      <button type="submit" class="btn primary" id="submitBtn">➕ リストに追加する</button>
+      <button type="button" class="btn ghost" id="cancelEdit">編集をやめる</button>
+    </form>
+  </section>
+
+  <section class="card" aria-labelledby="toolsTitle">
+    <h2 id="toolsTitle">🛠 まとめて操作・保存</h2>
+    <div class="tools">
+      <button type="button" class="btn ghost" id="uncheckAll">↩ チェックを全部外す</button>
+      <button type="button" class="btn danger" id="deleteExamples">🗑 例を一括削除</button>
+      <button type="button" class="btn ghost" id="exportCsv">📄 CSV書き出し</button>
+      <button type="button" class="btn ghost" id="exportJson">💾 JSONバックアップ書き出し</button>
+      <button type="button" class="btn ghost" id="importJsonBtn">📂 JSONバックアップ読み込み</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </div>
+    <p class="hint" style="margin-top:14px">記録はこの端末のブラウザに自動保存されます。JSON読み込みをすると、今のリストは読み込んだ内容に置き換わります。</p>
+  </section>
+
+  <footer>100日アプリ開発チャレンジ Day 23<br>車中泊持ち物チェック</footer>
+</div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalText">
+  <div class="box">
+    <p id="modalText"></p>
+    <div class="row">
+      <button type="button" class="btn ghost" id="modalCancel">やめる</button>
+      <button type="button" class="btn danger" id="modalOk">はい</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+  /* 同意確認：公開先GitHub PagesのWeb版でのみ。file:とプレビューでは確認なし */
+  try{
+    if(location.hostname === "yamatokunchannel.github.io" &&
+       localStorage.getItem("100days-consent") !== "yes"){
+      location.replace("https://yamatokunchannel.github.io/100days/notice.html?from=day23.html");
+      return;
+    }
+  }catch(e){}
+
+  var KEY = "day23-shachuhaku-mochimono-v1";
+  var CATEGORIES = ["🚐 車まわり","🛏 寝具・衣類","🍳 食事・キッチン","🛁 お風呂・衛生",
+                    "🔌 電気・ガジェット","🐶 ペット用品","👛 書類・お金","📦 その他"];
+  var COMMON = [
+    ["運転免許証","👛 書類・お金"],["車検証","👛 書類・お金"],["保険証","👛 書類・お金"],
+    ["現金・小銭","👛 書類・お金"],["ETCカード","🚐 車まわり"],["スマホ充電器","🔌 電気・ガジェット"],
+    ["モバイルバッテリー","🔌 電気・ガジェット"],["懐中電灯","🔌 電気・ガジェット"],
+    ["飲料水","🍳 食事・キッチン"],["着替え","🛏 寝具・衣類"],["タオル","🛁 お風呂・衛生"],
+    ["歯ブラシ","🛁 お風呂・衛生"],["常備薬","🛁 お風呂・衛生"],["ウェットティッシュ","🛁 お風呂・衛生"],
+    ["ゴミ袋","🍳 食事・キッチン"],["虫よけ","📦 その他"],["日焼け止め","🛁 お風呂・衛生"],
+    ["ペットフード","🐶 ペット用品"],["リード","🐶 ペット用品"],["ティッシュ","📦 その他"]
+  ];
+
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+  function exampleItems(){
+    return [
+      {id:uid(),name:"飲料水",cat:"🍳 食事・キッチン",qty:2,memo:"例：2Lを2本、冷蔵庫へ",checked:false,example:true},
+      {id:uid(),name:"着替え",cat:"🛏 寝具・衣類",qty:2,memo:"例：2日分",checked:false,example:true},
+      {id:uid(),name:"スマホ充電器",cat:"🔌 電気・ガジェット",qty:1,memo:"例：ケーブルも忘れずに",checked:false,example:true},
+      {id:uid(),name:"常備薬",cat:"🛁 お風呂・衛生",qty:1,memo:"例：朝・夜の分",checked:false,example:true},
+      {id:uid(),name:"ペットフード",cat:"🐶 ペット用品",qty:1,memo:"例：いつものごはん",checked:false,example:true}
+    ];
+  }
+  function sanitize(list){
+    if(!Array.isArray(list)) return null;
+    var out=[];
+    for(var i=0;i<list.length;i++){
+      var it=list[i];
+      if(!it || typeof it.name!=="string" || !it.name.trim()) continue;
+      var qty=parseInt(it.qty,10); if(!(qty>=1)) qty=1; if(qty>999) qty=999;
+      out.push({id:typeof it.id==="string"&&it.id?it.id:uid(),
+        name:it.name.trim().slice(0,80),
+        cat:CATEGORIES.indexOf(it.cat)>=0?it.cat:"📦 その他",
+        qty:qty, memo:typeof it.memo==="string"?it.memo.slice(0,200):"",
+        checked:it.checked===true, example:it.example===true});
+    }
+    return out;
+  }
+  var items;
+  try{
+    var raw=localStorage.getItem(KEY);
+    items = raw===null ? exampleItems() : (sanitize(JSON.parse(raw)) || []);
+  }catch(e){ items = exampleItems(); }
+
+  var editingId=null, onlyLeft=false;
+  var $=function(id){return document.getElementById(id);};
+  var listEl=$("itemList"), emptyEl=$("emptyMsg");
+
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(items)); }catch(e){} }
+  var toastTimer=null;
+  function toast(msg){
+    var t=$("toast"); t.textContent=msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove("show");},2600);
+  }
+  var modalCb=null;
+  function confirmBox(msg, okLabel, cb){
+    $("modalText").textContent=msg;
+    $("modalOk").textContent=okLabel||"はい";
+    modalCb=cb; $("modal").classList.add("show");
+    $("modalCancel").focus();
+  }
+  function closeModal(){ $("modal").classList.remove("show"); modalCb=null; }
+  $("modalCancel").addEventListener("click",closeModal);
+  $("modal").addEventListener("click",function(e){ if(e.target===this) closeModal(); });
+  $("modalOk").addEventListener("click",function(){ var cb=modalCb; closeModal(); if(cb) cb(); });
+
+  /* カテゴリー選択肢 */
+  CATEGORIES.forEach(function(c){
+    var o=document.createElement("option"); o.value=c; o.textContent=c; $("fCat").appendChild(o);
+    var o2=document.createElement("option"); o2.value=c; o2.textContent=c; $("filterCat").appendChild(o2);
+  });
+
+  /* よくある持ち物 */
+  COMMON.forEach(function(pair){
+    var b=document.createElement("button");
+    b.type="button"; b.className="chip"; b.textContent="＋ "+pair[0];
+    b.addEventListener("click",function(){
+      var exists=items.some(function(it){return it.name===pair[0] && !it.example;});
+      if(exists){ toast("「"+pair[0]+"」はもうリストにあります"); return; }
+      items.push({id:uid(),name:pair[0],cat:pair[1],qty:1,memo:"",checked:false,example:false});
+      save(); render(); toast("「"+pair[0]+"」を追加しました");
+    });
+    $("commonChips").appendChild(b);
+  });
+
+  function render(){
+    var total=items.length;
+    var done=items.filter(function(it){return it.checked;}).length;
+    var left=total-done;
+    var pct=total?Math.round(done/total*100):0;
+    $("statDone").textContent=done;
+    $("statLeft").textContent=left;
+    $("statPct").textContent=pct+"%";
+    $("barFill").style.width=pct+"%";
+    $("barOuter").setAttribute("aria-valuenow",pct);
+    $("barLabel").textContent = total===0 ? "持ち物を追加しましょう"
+      : left===0 ? "✅ 全部そろいました！" : "あと "+left+" 件です";
+    $("celebrate").classList.toggle("show", total>0 && left===0);
+    $("deleteExamples").style.display = items.some(function(it){return it.example;}) ? "" : "none";
+
+    var cat=$("filterCat").value;
+    var shown=items.filter(function(it){
+      if(cat && it.cat!==cat) return false;
+      if(onlyLeft && it.checked) return false;
+      return true;
+    });
+    listEl.innerHTML="";
+    shown.forEach(function(it){
+      var li=document.createElement("li");
+      li.className="item"+(it.checked?" checked":"");
+
+      var check=document.createElement("button");
+      check.type="button"; check.className="check";
+      check.textContent=it.checked?"✓":"";
+      check.setAttribute("aria-pressed", it.checked?"true":"false");
+      check.setAttribute("aria-label", it.name+(it.checked?"（そろった。押すと外す）":"（押すと、そろったことにする）"));
+      check.addEventListener("click",function(){
+        it.checked=!it.checked; save(); render();
+        if(it.checked && items.length && items.every(function(x){return x.checked;})){
+          toast("🎉 全部そろいました！");
+        }
+      });
+
+      var main=document.createElement("div"); main.className="main";
+      var name=document.createElement("div"); name.className="name"; name.textContent=it.name;
+      if(it.example){
+        var badge=document.createElement("span"); badge.className="badge"; badge.textContent="例";
+        name.appendChild(badge);
+      }
+      var meta=document.createElement("div"); meta.className="meta";
+      meta.textContent=it.cat+"　× "+it.qty+(it.memo?"　／　"+it.memo:"");
+      main.appendChild(name); main.appendChild(meta);
+
+      var acts=document.createElement("div"); acts.className="acts";
+      var edit=document.createElement("button");
+      edit.type="button"; edit.className="editb"; edit.textContent="✏ 編集";
+      edit.addEventListener("click",function(){ startEdit(it); });
+      var del=document.createElement("button");
+      del.type="button"; del.className="delb"; del.textContent="🗑 削除";
+      del.addEventListener("click",function(){
+        confirmBox("「"+it.name+"」をリストから削除しますか？","削除する",function(){
+          items=items.filter(function(x){return x.id!==it.id;});
+          if(editingId===it.id) cancelEdit();
+          save(); render(); toast("削除しました");
+        });
+      });
+      acts.appendChild(edit); acts.appendChild(del);
+      li.appendChild(check); li.appendChild(main); li.appendChild(acts);
+      listEl.appendChild(li);
+    });
+    emptyEl.hidden = shown.length>0;
+    if(shown.length===0 && total>0){
+      emptyEl.innerHTML="この条件の持ち物はありません。";
+    }else if(total===0){
+      emptyEl.innerHTML="持ち物がまだありません。<br>下の「よくある持ち物」からワンタップで追加できます。";
+    }
+  }
+
+  function startEdit(it){
+    editingId=it.id;
+    $("fName").value=it.name; $("fCat").value=it.cat;
+    $("fQty").value=it.qty; $("fMemo").value=it.memo;
+    $("formTitle").textContent="✏ 持ち物を編集";
+    $("submitBtn").textContent="✔ この内容で保存する";
+    $("cancelEdit").classList.add("show");
+    $("formTitle").scrollIntoView({behavior:"smooth",block:"start"});
+    $("fName").focus();
+  }
+  function cancelEdit(){
+    editingId=null; $("itemForm").reset(); $("fQty").value=1;
+    $("formTitle").textContent="➕ 持ち物を追加";
+    $("submitBtn").textContent="➕ リストに追加する";
+    $("cancelEdit").classList.remove("show");
+  }
+  $("cancelEdit").addEventListener("click",cancelEdit);
+
+  $("itemForm").addEventListener("submit",function(e){
+    e.preventDefault();
+    var name=$("fName").value.trim();
+    if(!name){ toast("品名を入れてください"); $("fName").focus(); return; }
+    var qty=parseInt($("fQty").value,10); if(!(qty>=1)) qty=1; if(qty>999) qty=999;
+    var data={name:name.slice(0,80),cat:$("fCat").value,qty:qty,memo:$("fMemo").value.trim().slice(0,200)};
+    if(editingId){
+      for(var i=0;i<items.length;i++){
+        if(items[i].id===editingId){
+          items[i].name=data.name; items[i].cat=data.cat;
+          items[i].qty=data.qty; items[i].memo=data.memo; items[i].example=false;
+        }
+      }
+      toast("「"+data.name+"」を保存しました");
+      cancelEdit();
+    }else{
+      items.push({id:uid(),name:data.name,cat:data.cat,qty:data.qty,memo:data.memo,checked:false,example:false});
+      toast("「"+data.name+"」を追加しました");
+      $("itemForm").reset(); $("fQty").value=1; $("fCat").value=data.cat;
+    }
+    save(); render();
+  });
+
+  $("filterCat").addEventListener("change",render);
+  $("onlyLeft").addEventListener("click",function(){
+    onlyLeft=!onlyLeft;
+    this.setAttribute("aria-pressed", onlyLeft?"true":"false");
+    render();
+  });
+
+  $("uncheckAll").addEventListener("click",function(){
+    if(!items.some(function(it){return it.checked;})){ toast("チェックは付いていません"); return; }
+    confirmBox("チェックを全部外しますか？（次の旅の準備に使えます）","全部外す",function(){
+      items.forEach(function(it){it.checked=false;});
+      save(); render(); toast("チェックを全部外しました");
+    });
+  });
+  $("deleteExamples").addEventListener("click",function(){
+    confirmBox("「例」の持ち物を全部削除しますか？","削除する",function(){
+      items=items.filter(function(it){return !it.example;});
+      save(); render(); toast("例を削除しました");
+    });
+  });
+
+  function download(filename, text, type){
+    var blob=new Blob([text],{type:type});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement("a");
+    a.href=url; a.download=filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url);},1000);
+  }
+  function stamp(){
+    var d=new Date(), p=function(n){return (n<10?"0":"")+n;};
+    return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate());
+  }
+  function csvCell(v){ return '"'+String(v).replace(/"/g,'""')+'"'; }
+  $("exportCsv").addEventListener("click",function(){
+    var lines=[["品名","カテゴリー","数量","メモ","そろった","例"].map(csvCell).join(",")];
+    items.forEach(function(it){
+      lines.push([it.name,it.cat,it.qty,it.memo,it.checked?"はい":"いいえ",it.example?"例":""].map(csvCell).join(","));
+    });
+    download("day23-mochimono-"+stamp()+".csv","﻿"+lines.join("\r\n"),"text/csv;charset=utf-8");
+    toast("CSVを書き出しました");
+  });
+  $("exportJson").addEventListener("click",function(){
+    var data={app:"day23-shachuhaku-mochimono",version:1,
+      exportedAt:new Date().toISOString(),items:items};
+    download("day23-mochimono-backup-"+stamp()+".json",
+      JSON.stringify(data,null,2),"application/json");
+    toast("JSONバックアップを書き出しました");
+  });
+  $("importJsonBtn").addEventListener("click",function(){ $("importFile").click(); });
+  $("importFile").addEventListener("change",function(){
+    var file=this.files && this.files[0];
+    this.value="";
+    if(!file) return;
+    var reader=new FileReader();
+    reader.onload=function(){
+      var parsed=null;
+      try{ parsed=JSON.parse(String(reader.result)); }catch(e){}
+      var list=sanitize(parsed && (Array.isArray(parsed)?parsed:parsed.items));
+      if(!list){ toast("読み込めませんでした。JSONファイルを確認してください"); return; }
+      confirmBox("今のリスト（"+items.length+"件）を、読み込む内容（"+list.length+"件）に置き換えますか？",
+        "置き換える",function(){
+          items=list; cancelEdit(); save(); render();
+          toast(list.length+"件を読み込みました");
+        });
+    };
+    reader.onerror=function(){ toast("ファイルを読めませんでした"); };
+    reader.readAsText(file);
+  });
+
+  save(); /* 初回の例も保存しておく */
+  render();
+})();
+</script>
+</body>
+</html>
