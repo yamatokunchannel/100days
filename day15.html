@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Day 15 医療費記録帳</title>
+<script>
+/* 同意確認（Web版のみ。ファイルとして開いた場合は確認なし） */
+try {
+  if ((location.protocol === "http:" || location.protocol === "https:") &&
+      localStorage.getItem("100days-consent") !== "yes") {
+    location.replace("notice.html?from=day15.html");
+  }
+} catch (e) {}
+</script>
+<style>
+  :root{
+    --bg:#eef5f4; --card:#ffffff; --ink:#17302e; --sub:#4d6a67;
+    --accent:#0f766e; --accent-dark:#0b5a54; --accent-soft:#d9efec;
+    --papa:#1d6fb8; --papa-soft:#dceefb; --mama:#c2437e; --mama-soft:#fbe3ee;
+    --danger:#c62828; --line:#c9ddda; --input-bg:#ffffff; --warn-bg:#fff4e0; --warn-ink:#7a4d00;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0e1a19; --card:#182826; --ink:#e6f2f0; --sub:#a7c2be;
+      --accent:#2dd4bf; --accent-dark:#5eead4; --accent-soft:#123b37;
+      --papa:#7cc0f5; --papa-soft:#16344d; --mama:#f5a3c6; --mama-soft:#472033;
+      --danger:#ff8a80; --line:#2c4542; --input-bg:#101f1e; --warn-bg:#3a2c10; --warn-ink:#ffd98a;
+    }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic",Meiryo,sans-serif;
+    font-size:18px; line-height:1.6;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  .wrap{max-width:860px;margin:0 auto;padding:16px 14px 48px}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  .notice-btn{
+    display:block;width:100%;text-align:center;text-decoration:none;
+    background:#c62828;color:#fff;font-weight:700;font-size:19px;
+    padding:14px 10px;border-radius:12px;margin-bottom:18px;
+  }
+  header h1{font-size:32px;margin:4px 0 2px;line-height:1.3}
+  header .day{color:var(--accent-dark);font-weight:700;font-size:17px;letter-spacing:.06em}
+  header p{margin:4px 0 0;color:var(--sub);font-size:17px}
+  .totals{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0 12px}
+  .total-card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px}
+  .total-card .label{font-size:17px;color:var(--sub);font-weight:700}
+  .total-card .amount{font-size:36px;font-weight:800;line-height:1.25;color:var(--accent-dark);word-break:break-all}
+  .total-card .count{font-size:16px;color:var(--sub)}
+  .breakdown{
+    background:var(--card);border:2px solid var(--line);border-radius:16px;
+    padding:12px 16px;margin-bottom:20px;font-size:18px;
+    display:flex;flex-wrap:wrap;gap:6px 28px;
+  }
+  .breakdown b{font-size:21px}
+  .dot{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+  section.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:18px 16px;margin-bottom:20px}
+  section.card h2{font-size:23px;margin:0 0 14px}
+  label.field{display:block;margin-bottom:14px}
+  label.field>span{display:block;font-weight:700;margin-bottom:6px;font-size:18px}
+  input[type="date"],input[type="text"],input[type="number"],input[type="search"],select{
+    width:100%;min-height:54px;padding:10px 12px;font-size:20px;
+    border:2px solid var(--line);border-radius:10px;background:var(--input-bg);
+  }
+  input:focus,select:focus{outline:3px solid var(--accent-soft);border-color:var(--accent)}
+  .person-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+  .person-row label{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    min-height:58px;border:3px solid var(--line);border-radius:12px;
+    font-size:22px;font-weight:700;cursor:pointer;padding:8px;
+  }
+  .person-row input{width:24px;height:24px;accent-color:var(--accent)}
+  .person-row label.sel-papa{border-color:var(--papa);background:var(--papa-soft)}
+  .person-row label.sel-mama{border-color:var(--mama);background:var(--mama-soft)}
+  .amount-wrap{display:flex;align-items:center;gap:8px}
+  .amount-wrap input{text-align:right;font-size:26px;font-weight:700}
+  .amount-wrap .yen{font-size:22px;font-weight:700}
+  .big-btn{
+    display:block;width:100%;min-height:62px;border:none;border-radius:12px;
+    background:var(--accent);color:#fff;font-size:23px;font-weight:800;padding:14px;
+  }
+  @media (prefers-color-scheme: dark){ .big-btn{color:#06231f} }
+  .big-btn:active{background:var(--accent-dark)}
+  .cancel-btn{
+    display:none;width:100%;min-height:54px;margin-top:10px;border-radius:12px;
+    background:transparent;border:2px solid var(--line);font-size:19px;font-weight:700;
+  }
+  .error{display:none;background:var(--warn-bg);color:var(--warn-ink);border-radius:10px;padding:12px 14px;font-weight:700;margin-bottom:14px}
+  .filters{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:14px}
+  .filter-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .filter-row label>span{display:block;font-weight:700;margin-bottom:6px}
+  .list-summary{font-size:19px;margin:6px 0 12px}
+  .list-summary b{font-size:23px;color:var(--accent-dark)}
+  ul.records{list-style:none;margin:0;padding:0}
+  li.record{
+    border:2px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;
+    display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;
+  }
+  .rec-main{flex:1 1 260px;min-width:0}
+  .rec-date{font-size:17px;color:var(--sub);font-weight:700}
+  .rec-place{font-size:22px;font-weight:800;word-break:break-word}
+  .rec-memo{font-size:18px;color:var(--sub);word-break:break-word}
+  .badge{display:inline-block;border-radius:999px;padding:2px 14px;font-weight:800;font-size:17px;margin-left:8px;vertical-align:2px}
+  .badge.papa{background:var(--papa-soft);color:var(--papa)}
+  .badge.mama{background:var(--mama-soft);color:var(--mama)}
+  .badge.example{background:var(--warn-bg);color:var(--warn-ink)}
+  .rec-amount{font-size:27px;font-weight:800;white-space:nowrap}
+  .rec-actions{display:flex;gap:10px}
+  .rec-actions button{
+    min-height:50px;min-width:84px;border-radius:10px;font-size:18px;font-weight:700;
+    border:2px solid var(--accent);background:transparent;color:var(--accent-dark);padding:8px 14px;
+  }
+  .rec-actions button.del{border-color:var(--danger);color:var(--danger)}
+  .empty{text-align:center;color:var(--sub);font-size:19px;padding:26px 10px}
+  .tools{display:grid;grid-template-columns:1fr;gap:12px}
+  .tools button,.tools label.file-btn{
+    min-height:56px;border-radius:12px;border:2px solid var(--accent);
+    background:transparent;color:var(--accent-dark);font-size:19px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;padding:10px;text-align:center;cursor:pointer;
+  }
+  .tools button.danger{border-color:var(--danger);color:var(--danger)}
+  .tools input[type="file"]{display:none}
+  .note{color:var(--sub);font-size:16px;margin:12px 2px 0}
+  .toast{
+    position:fixed;left:50%;bottom:calc(20px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;
+    background:var(--ink);color:var(--bg);font-size:19px;font-weight:700;
+    padding:14px 24px;border-radius:999px;transition:opacity .25s,transform .25s;z-index:60;
+    max-width:92vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .modal-back{
+    display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;
+    align-items:center;justify-content:center;padding:18px;
+  }
+  .modal-back.open{display:flex}
+  .modal{background:var(--card);color:var(--ink);border-radius:16px;padding:24px 20px;max-width:480px;width:100%}
+  .modal p{font-size:20px;margin:0 0 20px;line-height:1.6}
+  .modal .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .modal button{min-height:58px;border-radius:12px;font-size:20px;font-weight:800;border:2px solid var(--line);background:transparent}
+  .modal button.yes{background:var(--danger);border-color:var(--danger);color:#fff}
+  @media (max-width:560px){
+    .totals{grid-template-columns:1fr}
+    .total-card .amount{font-size:34px}
+    header h1{font-size:28px}
+    .rec-actions{width:100%}
+    .rec-actions button{flex:1}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="notice-btn" href="https://yamatokunchannel.github.io/100days/notice.html?from=day15.html">ご利用前に必ずお読みください</a>
+
+  <header>
+    <div class="day">100日アプリ開発チャレンジ Day 15</div>
+    <h1>医療費記録帳</h1>
+    <p>病院や薬局で払ったお金を、日付・金額・内容で記録できます。確定申告の医療費控除の整理にも便利です。</p>
+  </header>
+
+  <div class="totals">
+    <div class="total-card">
+      <div class="label" id="yearLabel">今年の合計</div>
+      <div class="amount" id="yearTotal">0円</div>
+      <div class="count" id="yearCount"></div>
+    </div>
+    <div class="total-card">
+      <div class="label" id="monthLabel">今月の合計</div>
+      <div class="amount" id="monthTotal">0円</div>
+      <div class="count" id="monthCount"></div>
+    </div>
+  </div>
+  <div class="breakdown" id="breakdown"></div>
+
+  <section class="card" id="formCard">
+    <h2 id="formTitle">医療費を記録する</h2>
+    <div class="error" id="formError" role="alert"></div>
+    <label class="field">
+      <span>日付</span>
+      <input type="date" id="fDate">
+    </label>
+    <div class="field">
+      <span style="display:block;font-weight:700;margin-bottom:6px">受診した人</span>
+      <div class="person-row">
+        <label id="labelPapa"><input type="radio" name="person" value="パパ" checked>パパ</label>
+        <label id="labelMama"><input type="radio" name="person" value="ママ">ママ</label>
+      </div>
+    </div>
+    <label class="field">
+      <span>病院・薬局の名前</span>
+      <input type="text" id="fPlace" placeholder="例：○○内科クリニック" autocomplete="off">
+    </label>
+    <label class="field">
+      <span>金額</span>
+      <span class="amount-wrap">
+        <input type="number" id="fAmount" inputmode="numeric" min="1" step="1" placeholder="0">
+        <span class="yen">円</span>
+      </span>
+    </label>
+    <label class="field">
+      <span>内容メモ</span>
+      <input type="text" id="fMemo" placeholder="例：定期検診、お薬代" autocomplete="off">
+    </label>
+    <button type="button" class="big-btn" id="saveBtn">記録する</button>
+    <button type="button" class="cancel-btn" id="cancelBtn">編集をやめる</button>
+  </section>
+
+  <section class="card">
+    <h2>記録の一覧</h2>
+    <div class="filters">
+      <label class="field" style="margin:0">
+        <span>ことばで探す（病院名・メモ）</span>
+        <input type="search" id="search" placeholder="例：内科、薬">
+      </label>
+      <div class="filter-row">
+        <label>
+          <span>年</span>
+          <select id="filterYear"><option value="">すべての年</option></select>
+        </label>
+        <label>
+          <span>月</span>
+          <select id="filterMonth">
+            <option value="">すべての月</option>
+          </select>
+        </label>
+      </div>
+      <div class="filter-row">
+        <label>
+          <span>受診した人</span>
+          <select id="filterPerson">
+            <option value="">パパとママ</option>
+            <option value="パパ">パパだけ</option>
+            <option value="ママ">ママだけ</option>
+          </select>
+        </label>
+        <label>
+          <span>&nbsp;</span>
+          <button type="button" id="clearFilter" style="width:100%;min-height:54px;border-radius:10px;border:2px solid var(--line);background:transparent;font-weight:700;font-size:18px">絞り込みを消す</button>
+        </label>
+      </div>
+    </div>
+    <p class="list-summary" id="listSummary"></p>
+    <ul class="records" id="recordList"></ul>
+    <div class="empty" id="emptyMsg" style="display:none">記録がありません。<br>上の欄から最初の医療費を記録してみましょう。</div>
+  </section>
+
+  <section class="card">
+    <h2>保存とバックアップ</h2>
+    <div class="tools">
+      <button type="button" id="csvBtn">CSVファイルに書き出す</button>
+      <button type="button" id="jsonExportBtn">JSONバックアップを書き出す</button>
+      <label class="file-btn" for="jsonImport">JSONバックアップを読み込む</label>
+      <input type="file" id="jsonImport" accept=".json,application/json">
+      <button type="button" id="deleteExamplesBtn" class="danger" style="display:none">「例」の記録をまとめて消す</button>
+    </div>
+    <p class="note">記録はこの端末の中に自動で保存されます。機種変更や万一に備えて、ときどきJSONバックアップを書き出しておくと安心です。読み込むと、今の記録はバックアップの内容に置き換わります。</p>
+  </section>
+</div>
+
+<div class="modal-back" id="modalBack">
+  <div class="modal" role="dialog" aria-modal="true">
+    <p id="modalText"></p>
+    <div class="row">
+      <button type="button" id="modalNo">いいえ</button>
+      <button type="button" id="modalYes" class="yes">はい</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var STORAGE_KEY = "day15-medical-expenses-v1";
+  var WEEKDAYS = ["日","月","火","水","木","金","土"];
+
+  function $(id){ return document.getElementById(id); }
+  function pad(n){ return (n < 10 ? "0" : "") + n; }
+  function todayStr(){
+    var d = new Date();
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+  function yen(n){ return Number(n).toLocaleString("ja-JP") + "円"; }
+  function esc(s){
+    return String(s == null ? "" : s)
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+      .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+  function fmtDate(s){
+    var p = String(s).split("-");
+    if (p.length !== 3) return s;
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    return Number(p[0]) + "年" + Number(p[1]) + "月" + Number(p[2]) + "日（" + WEEKDAYS[d.getDay()] + "）";
+  }
+  function newId(){
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+
+  /* ---------- 保存 ---------- */
+  var store = null;
+  function seedExamples(){
+    var now = new Date();
+    function dstr(offsetDays){
+      /* 例は今月の中に収めて、今年・今月の合計に反映されるようにする */
+      var day = Math.max(1, now.getDate() - offsetDays);
+      return now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(day);
+    }
+    return [
+      {id:newId(), date:dstr(6),  person:"パパ", place:"（例）○○内科クリニック", amount:1480, memo:"（例）定期検診", example:true},
+      {id:newId(), date:dstr(6),  person:"パパ", place:"（例）△△薬局",           amount:860,  memo:"（例）お薬代",   example:true},
+      {id:newId(), date:dstr(13), person:"ママ", place:"（例）□□歯科医院",       amount:3200, memo:"（例）歯の治療", example:true}
+    ];
+  }
+  function load(){
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.records)) { store = parsed; return; }
+      }
+    } catch (e) {}
+    store = { seeded:true, records: seedExamples() };
+    save();
+  }
+  function save(){
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); return true; }
+    catch (e) { toast("保存できませんでした"); return false; }
+  }
+
+  /* ---------- お知らせ・確認 ---------- */
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2600);
+  }
+  var modalCallback = null;
+  function confirmDialog(text, yesLabel, cb){
+    $("modalText").textContent = text;
+    $("modalYes").textContent = yesLabel || "はい";
+    modalCallback = cb;
+    $("modalBack").classList.add("open");
+  }
+  function closeModal(){ $("modalBack").classList.remove("open"); modalCallback = null; }
+  $("modalNo").addEventListener("click", closeModal);
+  $("modalYes").addEventListener("click", function(){
+    var cb = modalCallback;
+    closeModal();
+    if (cb) cb();
+  });
+  $("modalBack").addEventListener("click", function(e){ if (e.target === this) closeModal(); });
+
+  /* ---------- フォーム ---------- */
+  var editingId = null;
+
+  function selectedPerson(){
+    var r = document.querySelector('input[name="person"]:checked');
+    return r ? r.value : "パパ";
+  }
+  function paintPerson(){
+    var p = selectedPerson();
+    $("labelPapa").className = p === "パパ" ? "sel-papa" : "";
+    $("labelMama").className = p === "ママ" ? "sel-mama" : "";
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="person"]'), function(r){
+    r.addEventListener("change", paintPerson);
+  });
+
+  function resetForm(){
+    editingId = null;
+    $("fDate").value = todayStr();
+    document.querySelector('input[name="person"][value="パパ"]').checked = true;
+    paintPerson();
+    $("fPlace").value = "";
+    $("fAmount").value = "";
+    $("fMemo").value = "";
+    $("formTitle").textContent = "医療費を記録する";
+    $("saveBtn").textContent = "記録する";
+    $("cancelBtn").style.display = "none";
+    $("formError").style.display = "none";
+  }
+  function showError(msg){
+    var e = $("formError");
+    e.textContent = msg;
+    e.style.display = "block";
+    e.scrollIntoView({behavior:"smooth", block:"center"});
+  }
+
+  $("saveBtn").addEventListener("click", function(){
+    var date = $("fDate").value;
+    var amount = Math.floor(Number($("fAmount").value));
+    if (!date) { showError("日付を選んでください。"); return; }
+    if (!amount || amount <= 0) { showError("金額を入れてください（1円以上）。"); return; }
+    var rec = {
+      id: editingId || newId(),
+      date: date,
+      person: selectedPerson(),
+      place: $("fPlace").value.trim(),
+      amount: amount,
+      memo: $("fMemo").value.trim(),
+      example: false
+    };
+    if (editingId) {
+      for (var i = 0; i < store.records.length; i++) {
+        if (store.records[i].id === editingId) { store.records[i] = rec; break; }
+      }
+      toast("記録を直しました");
+    } else {
+      store.records.push(rec);
+      toast("記録しました：" + yen(amount));
+    }
+    save();
+    resetForm();
+    render();
+  });
+  $("cancelBtn").addEventListener("click", resetForm);
+
+  function startEdit(id){
+    var rec = null;
+    store.records.forEach(function(r){ if (r.id === id) rec = r; });
+    if (!rec) return;
+    editingId = id;
+    $("fDate").value = rec.date;
+    var radio = document.querySelector('input[name="person"][value="' + rec.person + '"]');
+    if (radio) radio.checked = true;
+    paintPerson();
+    $("fPlace").value = rec.place || "";
+    $("fAmount").value = rec.amount;
+    $("fMemo").value = rec.memo || "";
+    $("formTitle").textContent = "記録を直す";
+    $("saveBtn").textContent = "直した内容で保存する";
+    $("cancelBtn").style.display = "block";
+    $("formError").style.display = "none";
+    $("formCard").scrollIntoView({behavior:"smooth", block:"start"});
+  }
+  function askDelete(id){
+    var rec = null;
+    store.records.forEach(function(r){ if (r.id === id) rec = r; });
+    if (!rec) return;
+    confirmDialog(
+      fmtDate(rec.date) + "「" + (rec.place || "（名前なし）") + "」" + yen(rec.amount) + " の記録を消しますか？",
+      "消す",
+      function(){
+        store.records = store.records.filter(function(r){ return r.id !== id; });
+        if (editingId === id) resetForm();
+        save();
+        render();
+        toast("記録を消しました");
+      }
+    );
+  }
+
+  /* ---------- 表示 ---------- */
+  function filtered(){
+    var q = $("search").value.trim();
+    var y = $("filterYear").value;
+    var m = $("filterMonth").value;
+    var p = $("filterPerson").value;
+    return store.records.filter(function(r){
+      if (y && r.date.slice(0, 4) !== y) return false;
+      if (m && r.date.slice(5, 7) !== m) return false;
+      if (p && r.person !== p) return false;
+      if (q && (r.place + " " + r.memo + " " + r.person).indexOf(q) === -1) return false;
+      return true;
+    }).sort(function(a, b){
+      if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+      return 0;
+    });
+  }
+
+  function refreshYearOptions(){
+    var years = {};
+    store.records.forEach(function(r){ years[r.date.slice(0, 4)] = true; });
+    years[String(new Date().getFullYear())] = true;
+    var list = Object.keys(years).sort().reverse();
+    var sel = $("filterYear");
+    var current = sel.value;
+    sel.innerHTML = '<option value="">すべての年</option>' +
+      list.map(function(y){ return '<option value="' + y + '">' + y + "年</option>"; }).join("");
+    if (list.indexOf(current) !== -1) sel.value = current;
+  }
+
+  function render(){
+    var now = new Date();
+    var thisYear = String(now.getFullYear());
+    var thisMonth = thisYear + "-" + pad(now.getMonth() + 1);
+    var yTotal = 0, yCount = 0, mTotal = 0, mCount = 0, papaYear = 0, mamaYear = 0;
+    store.records.forEach(function(r){
+      if (r.date.slice(0, 4) === thisYear) {
+        yTotal += r.amount; yCount++;
+        if (r.person === "パパ") papaYear += r.amount; else mamaYear += r.amount;
+      }
+      if (r.date.slice(0, 7) === thisMonth) { mTotal += r.amount; mCount++; }
+    });
+    $("yearLabel").textContent = now.getFullYear() + "年（今年）の合計";
+    $("yearTotal").textContent = yen(yTotal);
+    $("yearCount").textContent = yCount + "件の記録";
+    $("monthLabel").textContent = (now.getMonth() + 1) + "月（今月）の合計";
+    $("monthTotal").textContent = yen(mTotal);
+    $("monthCount").textContent = mCount + "件の記録";
+    $("breakdown").innerHTML =
+      "<span>今年の内訳：</span>" +
+      '<span><span class="dot" style="background:var(--papa)"></span>パパ <b>' + yen(papaYear) + "</b></span>" +
+      '<span><span class="dot" style="background:var(--mama)"></span>ママ <b>' + yen(mamaYear) + "</b></span>";
+
+    refreshYearOptions();
+
+    var rows = filtered();
+    var sum = rows.reduce(function(s, r){ return s + r.amount; }, 0);
+    var isFiltered = $("search").value.trim() || $("filterYear").value || $("filterMonth").value || $("filterPerson").value;
+    $("listSummary").innerHTML = rows.length
+      ? (isFiltered ? "絞り込んだ結果：" : "ぜんぶで ") + "<b>" + rows.length + "件</b>・合計 <b>" + yen(sum) + "</b>"
+      : "";
+    $("emptyMsg").style.display = rows.length ? "none" : "block";
+    $("emptyMsg").innerHTML = store.records.length
+      ? "条件に合う記録がありません。<br>絞り込みを消してみてください。"
+      : "記録がありません。<br>上の欄から最初の医療費を記録してみましょう。";
+
+    $("recordList").innerHTML = rows.map(function(r){
+      var personClass = r.person === "ママ" ? "mama" : "papa";
+      return '<li class="record">' +
+        '<div class="rec-main">' +
+          '<div class="rec-date">' + esc(fmtDate(r.date)) +
+            '<span class="badge ' + personClass + '">' + esc(r.person) + "</span>" +
+            (r.example ? '<span class="badge example">例</span>' : "") +
+          "</div>" +
+          '<div class="rec-place">' + esc(r.place || "（病院・薬局名なし）") + "</div>" +
+          (r.memo ? '<div class="rec-memo">' + esc(r.memo) + "</div>" : "") +
+        "</div>" +
+        '<div class="rec-amount">' + yen(r.amount) + "</div>" +
+        '<div class="rec-actions">' +
+          '<button type="button" data-edit="' + esc(r.id) + '">直す</button>' +
+          '<button type="button" class="del" data-del="' + esc(r.id) + '">消す</button>' +
+        "</div>" +
+      "</li>";
+    }).join("");
+
+    Array.prototype.forEach.call($("recordList").querySelectorAll("[data-edit]"), function(b){
+      b.addEventListener("click", function(){ startEdit(b.getAttribute("data-edit")); });
+    });
+    Array.prototype.forEach.call($("recordList").querySelectorAll("[data-del]"), function(b){
+      b.addEventListener("click", function(){ askDelete(b.getAttribute("data-del")); });
+    });
+
+    var hasExample = store.records.some(function(r){ return r.example; });
+    $("deleteExamplesBtn").style.display = hasExample ? "flex" : "none";
+  }
+
+  ["search","filterYear","filterMonth","filterPerson"].forEach(function(id){
+    $(id).addEventListener("input", render);
+    $(id).addEventListener("change", render);
+  });
+  $("clearFilter").addEventListener("click", function(){
+    $("search").value = "";
+    $("filterYear").value = "";
+    $("filterMonth").value = "";
+    $("filterPerson").value = "";
+    render();
+  });
+
+  /* ---------- 書き出し・読み込み ---------- */
+  function download(filename, text, type){
+    var blob = new Blob([text], {type: type});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  }
+  function stamp(){
+    var d = new Date();
+    return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
+  }
+  function sortedAll(){
+    return store.records.slice().sort(function(a, b){
+      return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0);
+    });
+  }
+  $("csvBtn").addEventListener("click", function(){
+    if (!store.records.length) { toast("書き出す記録がありません"); return; }
+    function cell(v){ return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
+    var lines = ["日付,受診した人,病院・薬局名,金額（円）,内容メモ"];
+    sortedAll().forEach(function(r){
+      lines.push([r.date, r.person, r.place, r.amount, r.memo].map(cell).join(","));
+    });
+    download("医療費記録帳_" + stamp() + ".csv", "\uFEFF" + lines.join("\r\n"), "text/csv;charset=utf-8");
+    toast("CSVを書き出しました");
+  });
+  $("jsonExportBtn").addEventListener("click", function(){
+    download("医療費記録帳_バックアップ_" + stamp() + ".json",
+      JSON.stringify({app:"day15-medical-expenses", version:1, records:sortedAll()}, null, 2),
+      "application/json");
+    toast("JSONバックアップを書き出しました");
+  });
+  $("jsonImport").addEventListener("change", function(){
+    var file = this.files && this.files[0];
+    this.value = "";
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      var data;
+      try { data = JSON.parse(String(reader.result)); }
+      catch (e) { toast("読み込めませんでした。JSONファイルか確かめてください"); return; }
+      var records = Array.isArray(data) ? data : data.records;
+      if (!Array.isArray(records)) { toast("医療費記録帳のバックアップではないようです"); return; }
+      var clean = [];
+      records.forEach(function(r){
+        if (!r || !/^\d{4}-\d{2}-\d{2}$/.test(r.date || "")) return;
+        var amount = Math.floor(Number(r.amount));
+        if (!amount || amount <= 0) return;
+        clean.push({
+          id: r.id || newId(),
+          date: r.date,
+          person: r.person === "ママ" ? "ママ" : "パパ",
+          place: String(r.place || ""),
+          amount: amount,
+          memo: String(r.memo || ""),
+          example: !!r.example
+        });
+      });
+      confirmDialog(
+        "バックアップの " + clean.length + " 件で、今の記録をすべて置き換えますか？今の記録は消えます。",
+        "置き換える",
+        function(){
+          store = { seeded:true, records: clean };
+          save();
+          resetForm();
+          render();
+          toast("バックアップを読み込みました（" + clean.length + "件）");
+        }
+      );
+    };
+    reader.readAsText(file);
+  });
+  $("deleteExamplesBtn").addEventListener("click", function(){
+    confirmDialog("「例」と書かれた記録をまとめて消しますか？自分で入れた記録は残ります。", "消す", function(){
+      store.records = store.records.filter(function(r){ return !r.example; });
+      save();
+      render();
+      toast("「例」の記録を消しました");
+    });
+  });
+
+  /* ---------- 初期化 ---------- */
+  (function initMonths(){
+    var sel = $("filterMonth");
+    for (var m = 1; m <= 12; m++) {
+      var o = document.createElement("option");
+      o.value = pad(m);
+      o.textContent = m + "月";
+      sel.appendChild(o);
+    }
+  })();
+  load();
+  resetForm();
+  render();
+})();
+</script>
+</body>
+</html>

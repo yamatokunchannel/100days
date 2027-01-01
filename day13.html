@@ -1,0 +1,785 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Day 13 年金収入管理</title>
+<style>
+  :root{
+    --bg:#edf2f5; --card:#ffffff; --ink:#1d2b33; --sub:#5a6d76;
+    --line:#cfdde4; --main:#14607e; --main-dark:#0d4760; --main-soft:#e0eef4;
+    --gold:#9a6a00; --gold-soft:#fdf3d7; --red:#c62828; --red-soft:#fdecec;
+    --btn:#ffffff; --input:#ffffff; --shadow:0 2px 10px rgba(20,60,80,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#121a1f; --card:#1c262d; --ink:#edf4f7; --sub:#a9bcc4;
+      --line:#33454f; --main:#5db6d6; --main-dark:#a8dcee; --main-soft:#1e3742;
+      --gold:#f2c14e; --gold-soft:#3a3013; --red:#ef5350; --red-soft:#3d2727;
+      --btn:#24323a; --input:#162027; --shadow:0 2px 10px rgba(0,0,0,.4);
+    }
+  }
+  *{box-sizing:border-box}
+  html{font-size:18px}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic",Meiryo,sans-serif;
+    line-height:1.6;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .wrap{max-width:900px;margin:0 auto;padding:16px 14px 48px}
+  button{font:inherit;cursor:pointer}
+  button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+  .notice-btn{
+    display:block;text-align:center;background:#c62828;color:#fff;text-decoration:none;
+    font-weight:700;font-size:1.05rem;padding:14px 10px;border-radius:12px;margin-bottom:18px;
+    box-shadow:var(--shadow);
+  }
+  header{text-align:center;margin:6px 0 18px}
+  header .day{color:var(--main);font-weight:700;letter-spacing:.08em;font-size:.95rem}
+  h1{margin:2px 0 4px;font-size:2rem;line-height:1.25}
+  header p{margin:0;color:var(--sub);font-size:1rem}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);margin-bottom:18px}
+  .card h2{margin:0 0 12px;font-size:1.3rem}
+  .card h2 .small{font-size:.9rem;color:var(--sub);font-weight:400}
+
+  /* 年移動と年間合計 */
+  .year-nav{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap}
+  .year-nav button{
+    flex:0 0 auto;min-height:56px;padding:8px 16px;border-radius:12px;
+    border:2px solid var(--main);background:var(--btn);color:var(--main-dark);font-weight:700;font-size:1rem;
+  }
+  .year-nav button.this-year{background:var(--main);color:#fff}
+  @media (prefers-color-scheme: dark){ .year-nav button.this-year{color:#0b222e} }
+  .year-label{flex:1 1 150px;text-align:center;align-self:center;font-size:1.5rem;font-weight:800;min-width:140px}
+  .year-label .badge{
+    display:inline-block;vertical-align:middle;margin-left:8px;padding:1px 12px;border-radius:999px;
+    background:var(--main-soft);color:var(--main-dark);font-size:.85rem;font-weight:700;
+  }
+  .year-label .badge[hidden]{display:none}
+  .total-box{text-align:center;margin:16px 0 6px;padding:18px 10px;border-radius:14px;background:var(--main-soft)}
+  .total-box .t{color:var(--main-dark);font-weight:700;font-size:1rem}
+  .total-box .n{font-size:2.6rem;font-weight:800;line-height:1.2;color:var(--main-dark);word-break:break-all}
+  .stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .stat{flex:1 1 140px;background:var(--main-soft);border-radius:12px;padding:10px 8px;text-align:center}
+  .stat .n{font-size:1.4rem;font-weight:800;color:var(--main-dark);line-height:1.3;word-break:break-all}
+  .stat .t{font-size:.85rem;color:var(--sub)}
+
+  /* 種類・名義別 */
+  .kind-list{margin-top:16px}
+  .kind-list h3{margin:0 0 8px;font-size:1.05rem}
+  .kind-row{padding:8px 2px;border-bottom:1px solid var(--line)}
+  .kind-row:last-child{border-bottom:none}
+  .kind-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .kind-name{font-weight:700;word-break:break-word}
+  .kind-amount{font-weight:800;color:var(--main-dark);white-space:nowrap}
+  .kind-count{color:var(--sub);font-size:.9rem}
+  .kind-bar{height:14px;background:var(--main-soft);border-radius:999px;overflow:hidden;margin-top:5px}
+  .kind-bar>div{height:100%;background:var(--main);border-radius:999px}
+  .empty{text-align:center;color:var(--sub);padding:20px 8px;font-size:1.05rem}
+
+  /* 次回入金日 */
+  .next-card{background:var(--gold-soft);border:2px solid var(--gold)}
+  .next-card h2{color:var(--gold)}
+  .next-date{text-align:center;font-size:1.9rem;font-weight:800;line-height:1.35}
+  .next-sub{text-align:center;font-size:1.1rem;font-weight:700;margin-top:4px}
+  .next-note{margin:12px 0 0;color:var(--sub);font-size:.95rem}
+
+  /* 入力フォーム */
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:620px){ .form-grid{grid-template-columns:1fr} }
+  .field label{display:block;font-weight:700;margin-bottom:5px}
+  .field input{
+    width:100%;font:inherit;font-size:1.1rem;padding:12px;min-height:56px;
+    border:2px solid var(--line);border-radius:10px;background:var(--input);color:var(--ink);
+  }
+  .field .hint{color:var(--sub);font-size:.88rem;margin-top:4px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .chips button{
+    min-height:48px;padding:8px 14px;border-radius:999px;font-size:.95rem;font-weight:700;
+    border:2px solid var(--main);background:var(--btn);color:var(--main-dark);
+  }
+  .form-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .primary-btn{
+    flex:1 1 220px;min-height:60px;padding:12px;border:none;border-radius:12px;
+    background:var(--main);color:#fff;font-size:1.2rem;font-weight:800;
+  }
+  @media (prefers-color-scheme: dark){ .primary-btn{color:#0b222e} }
+  .cancel-btn{
+    flex:0 1 180px;min-height:60px;padding:12px;border-radius:12px;
+    border:2px solid var(--line);background:var(--btn);color:var(--ink);font-weight:700;
+  }
+  .editing-note{display:none;margin-bottom:12px;padding:10px 12px;border-radius:10px;background:var(--gold-soft);color:var(--gold);font-weight:700;text-align:center}
+  .editing-note.show{display:block}
+  .msg{display:none;margin-top:12px;padding:11px 12px;border-radius:10px;font-weight:700;text-align:center}
+  .msg.show{display:block}
+  .msg.ok{background:var(--main-soft);color:var(--main-dark)}
+  .msg.err{background:var(--red-soft);color:var(--red)}
+
+  /* 月別一覧 */
+  .month-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+  @media (max-width:620px){ .month-grid{grid-template-columns:repeat(3,1fr)} }
+  .month-cell{
+    min-height:72px;padding:8px 4px;border-radius:12px;border:2px solid var(--line);
+    background:var(--btn);color:var(--ink);text-align:center;
+  }
+  .month-cell .m{font-weight:800;font-size:1.05rem}
+  .month-cell .a{font-size:.92rem;color:var(--main-dark);font-weight:700;word-break:break-all}
+  .month-cell.none{opacity:.55}
+  .month-cell.none .a{color:var(--sub);font-weight:400}
+  .month-cell:disabled{cursor:default}
+
+  .month-group{margin-top:18px}
+  .month-group h3{
+    margin:0;padding:9px 12px;border-radius:10px;background:var(--main-soft);color:var(--main-dark);
+    font-size:1.1rem;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  }
+  .record{display:flex;gap:12px;align-items:center;padding:13px 4px;border-bottom:1px solid var(--line)}
+  .record:last-child{border-bottom:none}
+  .record-main{flex:1;min-width:0}
+  .record-kind{font-size:1.15rem;font-weight:800;word-break:break-word}
+  .record-kind .ex{
+    display:inline-block;vertical-align:middle;margin-left:8px;padding:0 10px;border-radius:999px;
+    background:var(--gold-soft);color:var(--gold);font-size:.75rem;font-weight:700;
+  }
+  .record-date{color:var(--sub);font-size:.95rem}
+  .record-memo{color:var(--sub);font-size:.95rem;word-break:break-word}
+  .record-amount{font-size:1.3rem;font-weight:800;color:var(--main-dark);white-space:nowrap}
+  .record-actions{display:flex;flex-direction:column;gap:8px}
+  .record-actions button{
+    min-height:48px;min-width:84px;padding:6px 12px;border-radius:10px;font-size:.95rem;font-weight:700;
+    border:2px solid var(--line);background:var(--btn);color:var(--ink);
+  }
+  .record-actions button.del{color:var(--red);border-color:var(--red)}
+  @media (max-width:560px){
+    .record{flex-wrap:wrap}
+    .record-amount{order:2}
+    .record-actions{flex-direction:row;width:100%}
+    .record-actions button{flex:1}
+  }
+  .example-row{display:none;margin-top:14px;text-align:center}
+  .example-row.show{display:block}
+  .example-row p{margin:0 0 8px;color:var(--sub);font-size:.95rem}
+
+  /* バックアップ */
+  .backup-btns{display:flex;gap:10px;flex-wrap:wrap}
+  .sub-btn{
+    flex:1 1 200px;min-height:56px;padding:10px 14px;border-radius:12px;font-weight:700;
+    border:2px solid var(--main);background:var(--btn);color:var(--main-dark);
+  }
+  .danger-btn{
+    min-height:56px;padding:10px 20px;border-radius:12px;font-weight:700;
+    border:2px solid var(--red);background:var(--btn);color:var(--red);
+  }
+  .backup-note{color:var(--sub);font-size:.95rem;margin:12px 0 0}
+
+  footer{text-align:center;color:var(--sub);font-size:.9rem;margin-top:24px}
+
+  /* 確認ダイアログ */
+  .overlay{
+    display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;
+    align-items:center;justify-content:center;padding:18px;
+  }
+  .overlay.show{display:flex}
+  .dialog{background:var(--card);color:var(--ink);border-radius:16px;padding:22px;max-width:460px;width:100%;box-shadow:var(--shadow)}
+  .dialog p{margin:0 0 18px;font-size:1.1rem;font-weight:700;text-align:center;white-space:pre-line}
+  .dialog .row{display:flex;gap:10px}
+  .dialog button{flex:1;min-height:56px;border-radius:12px;font-weight:800;font-size:1.05rem}
+  .dialog .no{border:2px solid var(--line);background:var(--btn);color:var(--ink)}
+  .dialog .yes{border:none;background:var(--red);color:#fff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="notice-btn" href="https://yamatokunchannel.github.io/100days/notice.html?from=day13.html">ご利用前に必ずお読みください</a>
+
+  <header>
+    <div class="day">100日アプリ開発チャレンジ Day 13</div>
+    <h1>年金収入管理</h1>
+    <p>入金日・金額を記録して、年間合計をひと目で確認できます</p>
+  </header>
+
+  <!-- 年間合計 -->
+  <section class="card" aria-label="年間合計">
+    <div class="year-nav">
+      <button type="button" id="prevYear">◀ 前の年</button>
+      <div class="year-label"><span id="yearLabel"></span><span class="badge" id="yearBadge" hidden>今年</span></div>
+      <button type="button" id="nextYear">次の年 ▶</button>
+      <button type="button" class="this-year" id="thisYear">今年に戻る</button>
+    </div>
+    <div class="total-box">
+      <div class="t" id="totalTitle">今年の年間合計</div>
+      <div class="n" id="yearTotal">0円</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="n" id="yearCount">0回</div><div class="t">入金回数</div></div>
+      <div class="stat"><div class="n" id="yearAverage">—</div><div class="t">1回平均</div></div>
+      <div class="stat"><div class="n" id="monthAverage">0円</div><div class="t">月平均（年間÷12）</div></div>
+    </div>
+    <div class="kind-list">
+      <h3>種類・名義別</h3>
+      <div id="kindList"></div>
+    </div>
+  </section>
+
+  <!-- 次回入金日 -->
+  <section class="card next-card" aria-label="次回入金日の目安">
+    <h2>次回入金日の目安</h2>
+    <div class="next-date" id="nextDate"></div>
+    <div class="next-sub" id="nextSub"></div>
+    <p class="next-note">公的年金は、偶数月（2・4・6・8・10・12月）の15日に入金されるのが目安です。15日が土曜・日曜のときは、その前の平日が目安になります（祝日は考慮していません）。正確な入金日は、年金振込通知書や通帳などでご確認ください。</p>
+  </section>
+
+  <!-- 入力フォーム -->
+  <section class="card" id="formCard" aria-label="入金を記録する">
+    <h2 id="formTitle">入金を記録する</h2>
+    <div class="editing-note" id="editingNote">編集中です。内容を直して「変更を保存する」を押してください。</div>
+    <div class="form-grid">
+      <div class="field">
+        <label for="dateInput">入金日</label>
+        <input type="date" id="dateInput">
+      </div>
+      <div class="field">
+        <label for="amountInput">金額（円）</label>
+        <input type="number" id="amountInput" inputmode="numeric" min="1" step="1" placeholder="例：168000">
+        <div class="hint">通帳に振り込まれた金額を入れてください。</div>
+      </div>
+      <div class="field">
+        <label for="kindInput">種類・名義</label>
+        <input type="text" id="kindInput" maxlength="40" placeholder="例：パパ・老齢厚生年金">
+        <div class="chips" id="kindChips"></div>
+      </div>
+      <div class="field">
+        <label for="memoInput">メモ（任意）</label>
+        <input type="text" id="memoInput" maxlength="80" placeholder="例：2か月分、税金天引き後">
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="button" class="primary-btn" id="saveBtn">記録する</button>
+      <button type="button" class="cancel-btn" id="cancelBtn" hidden>編集をやめる</button>
+    </div>
+    <div class="msg" id="formMsg" role="status"></div>
+  </section>
+
+  <!-- 月別一覧 -->
+  <section class="card" aria-label="月別一覧">
+    <h2><span id="listYear"></span>の月別一覧 <span class="small">月を押すと、その月の記録へ移動します</span></h2>
+    <div class="month-grid" id="monthGrid"></div>
+    <div id="recordList"></div>
+    <div class="example-row" id="exampleRow">
+      <p id="exampleNote"></p>
+      <button type="button" class="danger-btn" id="deleteExamples">例の記録を一括削除</button>
+    </div>
+  </section>
+
+  <!-- バックアップ -->
+  <section class="card" aria-label="記録の保存・バックアップ">
+    <h2>記録の保存・バックアップ</h2>
+    <div class="backup-btns">
+      <button type="button" class="sub-btn" id="csvBtn">CSV書き出し</button>
+      <button type="button" class="sub-btn" id="jsonBtn">JSONバックアップ書き出し</button>
+      <button type="button" class="sub-btn" id="importBtn">JSON読み込み（復元）</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+    </div>
+    <p class="backup-note">記録はこの端末のブラウザに自動で保存され、閉じて開き直しても残ります。大切な記録は、ときどきJSONバックアップを書き出して保管してください。JSON読み込みをすると、今の記録は読み込んだ内容に置き換わります。</p>
+    <div class="msg" id="backupMsg" role="status"></div>
+  </section>
+
+  <footer>100日アプリ開発チャレンジ Day 13「年金収入管理」</footer>
+</div>
+
+<!-- 確認ダイアログ -->
+<div class="overlay" id="overlay" role="alertdialog" aria-modal="true" aria-labelledby="dialogText">
+  <div class="dialog">
+    <p id="dialogText"></p>
+    <div class="row">
+      <button type="button" class="no" id="dialogNo">やめる</button>
+      <button type="button" class="yes" id="dialogYes">はい</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* 同意確認（Web版のみ。ファイルとして開いた場合は確認なし） */
+  if (location.protocol === "http:" || location.protocol === "https:") {
+    var agreed = null;
+    try { agreed = localStorage.getItem("100days-consent"); } catch(e) {}
+    if (agreed !== "yes") {
+      location.replace("notice.html?from=day13.html");
+      return;
+    }
+  }
+
+  var STORAGE_KEY = "day13-pension-income-v1";
+  var WEEKDAYS = ["日","月","火","水","木","金","土"];
+  var KIND_PRESETS = [
+    "パパ・老齢基礎年金","ママ・老齢基礎年金",
+    "パパ・老齢厚生年金","ママ・老齢厚生年金",
+    "企業年金","個人年金","その他"
+  ];
+
+  /* ---------- 日付の道具 ---------- */
+  function pad(n){ return (n < 10 ? "0" : "") + n; }
+  function toKey(d){ return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()); }
+  function todayKey(){ return toKey(new Date()); }
+  function labelOf(key){
+    var p = key.split("-");
+    var d = new Date(Number(p[0]), Number(p[1])-1, Number(p[2]));
+    return Number(p[0]) + "年" + Number(p[1]) + "月" + Number(p[2]) + "日（" + WEEKDAYS[d.getDay()] + "）";
+  }
+  function yen(n){ return n.toLocaleString("ja-JP") + "円"; }
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  /* ---------- データ ---------- */
+  function exampleData(){
+    var y = new Date().getFullYear() - 1;
+    return { records: [
+      {id:"ex1", date:y+"-10-15", kind:"パパ・老齢厚生年金", amount:168000, memo:"例の記録です", example:true},
+      {id:"ex2", date:y+"-10-15", kind:"ママ・老齢基礎年金", amount:112000, memo:"例の記録です", example:true},
+      {id:"ex3", date:y+"-12-15", kind:"パパ・老齢厚生年金", amount:168000, memo:"例の記録です", example:true},
+      {id:"ex4", date:y+"-12-15", kind:"ママ・老齢基礎年金", amount:112000, memo:"例の記録です", example:true}
+    ]};
+  }
+  function normalize(data){
+    if (!data || !Array.isArray(data.records)) return null;
+    var records = [];
+    data.records.forEach(function(r){
+      if (!r) return;
+      var amount = Math.round(Number(r.amount));
+      if (typeof r.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(r.date)) return;
+      if (typeof r.kind !== "string" || r.kind.trim() === "") return;
+      if (!isFinite(amount) || amount <= 0) return;
+      records.push({
+        id: String(r.id || ("r" + Date.now() + Math.random().toString(36).slice(2,8))),
+        date: r.date,
+        kind: r.kind.trim().slice(0,40),
+        amount: amount,
+        memo: typeof r.memo === "string" ? r.memo.slice(0,80) : "",
+        example: !!r.example
+      });
+    });
+    return { records: records };
+  }
+  function load(){
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = normalize(JSON.parse(raw));
+        if (parsed) return parsed;
+      }
+    } catch(e) {}
+    return exampleData();
+  }
+  var state = load();
+  function save(){
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+  }
+  save(); /* 初回は例の記録を保存しておく */
+
+  var viewYear = new Date().getFullYear();
+  var editingId = null;
+
+  /* ---------- 集計 ---------- */
+  function recordsOfYear(year){
+    var prefix = year + "-";
+    return state.records.filter(function(r){ return r.date.indexOf(prefix) === 0; })
+      .sort(function(a,b){
+        if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+        return a.kind < b.kind ? -1 : 1;
+      });
+  }
+  function sumOf(list){
+    return list.reduce(function(s,r){ return s + r.amount; }, 0);
+  }
+
+  /* 次回入金日（偶数月15日目安、土日は前の平日） */
+  function adjustedPensionDay(year, month){ /* month: 0-11 */
+    var d = new Date(year, month, 15);
+    while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1);
+    return d;
+  }
+  function nextPension(){
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    for (var i = 0; i < 15; i++) {
+      var base = new Date(today.getFullYear(), today.getMonth() + i, 1);
+      if ((base.getMonth() + 1) % 2 !== 0) continue; /* 偶数月だけ */
+      var d = adjustedPensionDay(base.getFullYear(), base.getMonth());
+      if (d >= today) {
+        return { date: d, days: Math.round((d - today) / 86400000) };
+      }
+    }
+    return null;
+  }
+  function remainingThisYear(){
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var n = 0;
+    for (var m = 1; m < 12; m += 2) { /* 2・4・6・8・10・12月 */
+      if (adjustedPensionDay(today.getFullYear(), m) >= today) n++;
+    }
+    return n;
+  }
+
+  /* ---------- 要素 ---------- */
+  function $(id){ return document.getElementById(id); }
+  var els = {
+    yearLabel:$("yearLabel"), yearBadge:$("yearBadge"), totalTitle:$("totalTitle"),
+    yearTotal:$("yearTotal"), yearCount:$("yearCount"), yearAverage:$("yearAverage"),
+    monthAverage:$("monthAverage"), kindList:$("kindList"),
+    nextDate:$("nextDate"), nextSub:$("nextSub"),
+    formCard:$("formCard"), formTitle:$("formTitle"), editingNote:$("editingNote"),
+    dateInput:$("dateInput"), amountInput:$("amountInput"), kindInput:$("kindInput"),
+    memoInput:$("memoInput"), kindChips:$("kindChips"),
+    saveBtn:$("saveBtn"), cancelBtn:$("cancelBtn"), formMsg:$("formMsg"),
+    listYear:$("listYear"), monthGrid:$("monthGrid"), recordList:$("recordList"),
+    exampleRow:$("exampleRow"), exampleNote:$("exampleNote"),
+    backupMsg:$("backupMsg"),
+    overlay:$("overlay"), dialogText:$("dialogText"), dialogYes:$("dialogYes"), dialogNo:$("dialogNo")
+  };
+
+  function showMsg(el, text, isErr){
+    el.textContent = text;
+    el.className = "msg show " + (isErr ? "err" : "ok");
+  }
+  function hideMsg(el){ el.className = "msg"; el.textContent = ""; }
+
+  /* ---------- 確認ダイアログ ---------- */
+  var dialogCallback = null;
+  function confirmDialog(text, callback){
+    els.dialogText.textContent = text;
+    dialogCallback = callback;
+    els.overlay.classList.add("show");
+    els.dialogNo.focus();
+  }
+  function closeDialog(){
+    els.overlay.classList.remove("show");
+    dialogCallback = null;
+  }
+  els.dialogNo.addEventListener("click", closeDialog);
+  els.dialogYes.addEventListener("click", function(){
+    var cb = dialogCallback;
+    closeDialog();
+    if (cb) cb();
+  });
+  els.overlay.addEventListener("click", function(e){
+    if (e.target === els.overlay) closeDialog();
+  });
+
+  /* ---------- 描画 ---------- */
+  function render(){
+    var thisYear = new Date().getFullYear();
+    var list = recordsOfYear(viewYear);
+    var total = sumOf(list);
+
+    els.yearLabel.textContent = viewYear + "年";
+    els.yearBadge.hidden = (viewYear !== thisYear);
+    els.totalTitle.textContent = (viewYear === thisYear ? "今年" : viewYear + "年") + "の年間合計";
+    els.yearTotal.textContent = yen(total);
+    els.yearCount.textContent = list.length + "回";
+    els.yearAverage.textContent = list.length ? yen(Math.round(total / list.length)) : "—";
+    els.monthAverage.textContent = yen(Math.round(total / 12));
+    els.listYear.textContent = viewYear + "年";
+
+    /* 種類・名義別 */
+    var byKind = {};
+    list.forEach(function(r){
+      if (!byKind[r.kind]) byKind[r.kind] = { total:0, count:0 };
+      byKind[r.kind].total += r.amount;
+      byKind[r.kind].count++;
+    });
+    var kinds = Object.keys(byKind).sort(function(a,b){ return byKind[b].total - byKind[a].total; });
+    if (kinds.length === 0) {
+      els.kindList.innerHTML = '<div class="empty">' + viewYear + '年の記録はまだありません。<br>下の「入金を記録する」から入れてください。</div>';
+    } else {
+      var max = byKind[kinds[0]].total;
+      els.kindList.innerHTML = kinds.map(function(k){
+        var v = byKind[k];
+        var pct = max > 0 ? Math.round(v.total / max * 100) : 0;
+        return '<div class="kind-row">' +
+          '<div class="kind-head"><span class="kind-name">' + escapeHtml(k) + '</span>' +
+          '<span><span class="kind-amount">' + yen(v.total) + '</span> <span class="kind-count">（' + v.count + '回）</span></span></div>' +
+          '<div class="kind-bar"><div style="width:' + pct + '%"></div></div></div>';
+      }).join("");
+    }
+
+    /* 次回入金日 */
+    var next = nextPension();
+    if (next) {
+      els.nextDate.textContent = labelOf(toKey(next.date));
+      var when = next.days === 0 ? "今日が目安の日です" :
+                 next.days === 1 ? "あと1日（明日）" : "あと" + next.days + "日";
+      els.nextSub.textContent = when + "／今年の入金はあと" + remainingThisYear() + "回の目安です";
+    }
+
+    /* 月別サマリー */
+    var monthTotals = [];
+    for (var m = 0; m < 12; m++) monthTotals.push(0);
+    list.forEach(function(r){ monthTotals[Number(r.date.slice(5,7)) - 1] += r.amount; });
+    els.monthGrid.innerHTML = monthTotals.map(function(t, i){
+      var has = t > 0;
+      return '<button type="button" class="month-cell' + (has ? "" : " none") + '" data-month="' + (i+1) + '"' +
+        (has ? "" : " disabled") + '><div class="m">' + (i+1) + '月</div>' +
+        '<div class="a">' + (has ? yen(t) : "—") + '</div></button>';
+    }).join("");
+
+    /* 月ごとの記録 */
+    if (list.length === 0) {
+      els.recordList.innerHTML = '<div class="empty">' + viewYear + '年の入金記録はありません。</div>';
+    } else {
+      var html = "";
+      var currentMonth = null;
+      list.forEach(function(r){
+        var month = Number(r.date.slice(5,7));
+        if (month !== currentMonth) {
+          if (currentMonth !== null) html += "</div>";
+          currentMonth = month;
+          html += '<div class="month-group" id="month-' + month + '"><h3><span>' +
+            viewYear + "年" + month + '月</span><span>合計 ' + yen(monthTotals[month-1]) + '</span></h3>';
+        }
+        html += '<div class="record">' +
+          '<div class="record-main">' +
+            '<div class="record-kind">' + escapeHtml(r.kind) +
+              (r.example ? '<span class="ex">例</span>' : "") + '</div>' +
+            '<div class="record-date">' + labelOf(r.date) + '</div>' +
+            (r.memo ? '<div class="record-memo">' + escapeHtml(r.memo) + '</div>' : "") +
+          '</div>' +
+          '<div class="record-amount">' + yen(r.amount) + '</div>' +
+          '<div class="record-actions">' +
+            '<button type="button" data-edit="' + escapeHtml(r.id) + '">編集</button>' +
+            '<button type="button" class="del" data-del="' + escapeHtml(r.id) + '">削除</button>' +
+          '</div></div>';
+      });
+      html += "</div>";
+      els.recordList.innerHTML = html;
+    }
+
+    /* 例の記録 */
+    var exampleCount = state.records.filter(function(r){ return r.example; }).length;
+    if (exampleCount > 0) {
+      els.exampleRow.classList.add("show");
+      var exYear = new Date().getFullYear() - 1;
+      els.exampleNote.textContent = "「例」と付いた記録が" + exampleCount + "件あります（" + exYear + "年10月・12月分）。使い始めたら一括削除してください。";
+    } else {
+      els.exampleRow.classList.remove("show");
+    }
+  }
+
+  /* ---------- 年移動 ---------- */
+  $("prevYear").addEventListener("click", function(){ viewYear--; render(); });
+  $("nextYear").addEventListener("click", function(){ viewYear++; render(); });
+  $("thisYear").addEventListener("click", function(){ viewYear = new Date().getFullYear(); render(); });
+
+  /* 月セル → その月の記録へ */
+  els.monthGrid.addEventListener("click", function(e){
+    var btn = e.target.closest ? e.target.closest("[data-month]") : null;
+    if (!btn || btn.disabled) return;
+    var target = $("month-" + btn.getAttribute("data-month"));
+    if (target) target.scrollIntoView({ behavior:"smooth", block:"start" });
+  });
+
+  /* ---------- 種類・名義のワンタップ ---------- */
+  els.kindChips.innerHTML = KIND_PRESETS.map(function(k){
+    return '<button type="button" data-kind="' + escapeHtml(k) + '">' + escapeHtml(k) + '</button>';
+  }).join("");
+  els.kindChips.addEventListener("click", function(e){
+    var btn = e.target.closest ? e.target.closest("[data-kind]") : null;
+    if (!btn) return;
+    els.kindInput.value = btn.getAttribute("data-kind");
+    els.amountInput.focus();
+  });
+
+  /* ---------- 記録・編集 ---------- */
+  function resetForm(){
+    editingId = null;
+    els.dateInput.value = todayKey();
+    els.amountInput.value = "";
+    els.kindInput.value = "";
+    els.memoInput.value = "";
+    els.formTitle.textContent = "入金を記録する";
+    els.saveBtn.textContent = "記録する";
+    els.cancelBtn.hidden = true;
+    els.editingNote.classList.remove("show");
+  }
+  els.saveBtn.addEventListener("click", function(){
+    hideMsg(els.formMsg);
+    var date = els.dateInput.value;
+    var kind = els.kindInput.value.trim();
+    var amount = Math.round(Number(els.amountInput.value));
+    var memo = els.memoInput.value.trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      showMsg(els.formMsg, "入金日を選んでください。", true); els.dateInput.focus(); return;
+    }
+    if (kind === "") {
+      showMsg(els.formMsg, "種類・名義を入れてください（上のボタンでも選べます）。", true); els.kindInput.focus(); return;
+    }
+    if (!isFinite(amount) || amount <= 0) {
+      showMsg(els.formMsg, "金額を1円以上で入れてください。", true); els.amountInput.focus(); return;
+    }
+    if (editingId) {
+      var target = null;
+      state.records.forEach(function(r){ if (r.id === editingId) target = r; });
+      if (target) {
+        target.date = date; target.kind = kind; target.amount = amount; target.memo = memo;
+        target.example = false;
+      }
+      save();
+      viewYear = Number(date.slice(0,4));
+      resetForm();
+      render();
+      showMsg(els.formMsg, "変更を保存しました。", false);
+    } else {
+      state.records.push({
+        id: "r" + Date.now() + Math.random().toString(36).slice(2,8),
+        date: date, kind: kind, amount: amount, memo: memo, example: false
+      });
+      save();
+      viewYear = Number(date.slice(0,4));
+      resetForm();
+      render();
+      showMsg(els.formMsg, labelOf(date) + "「" + kind + "」" + yen(amount) + "を記録しました。", false);
+    }
+  });
+  els.cancelBtn.addEventListener("click", function(){
+    resetForm();
+    hideMsg(els.formMsg);
+  });
+
+  /* 編集・削除ボタン（記録一覧） */
+  els.recordList.addEventListener("click", function(e){
+    var editBtn = e.target.closest ? e.target.closest("[data-edit]") : null;
+    var delBtn = e.target.closest ? e.target.closest("[data-del]") : null;
+    if (editBtn) {
+      var id = editBtn.getAttribute("data-edit");
+      var r = null;
+      state.records.forEach(function(x){ if (x.id === id) r = x; });
+      if (!r) return;
+      editingId = r.id;
+      els.dateInput.value = r.date;
+      els.amountInput.value = r.amount;
+      els.kindInput.value = r.kind;
+      els.memoInput.value = r.memo;
+      els.formTitle.textContent = "入金記録を編集する";
+      els.saveBtn.textContent = "変更を保存する";
+      els.cancelBtn.hidden = false;
+      els.editingNote.classList.add("show");
+      hideMsg(els.formMsg);
+      els.formCard.scrollIntoView({ behavior:"smooth", block:"start" });
+      els.amountInput.focus();
+    } else if (delBtn) {
+      var delId = delBtn.getAttribute("data-del");
+      var dr = null;
+      state.records.forEach(function(x){ if (x.id === delId) dr = x; });
+      if (!dr) return;
+      confirmDialog(labelOf(dr.date) + "\n「" + dr.kind + "」" + yen(dr.amount) + "\nこの記録を削除しますか？", function(){
+        state.records = state.records.filter(function(x){ return x.id !== delId; });
+        if (editingId === delId) resetForm();
+        save();
+        render();
+        showMsg(els.formMsg, "記録を削除しました。", false);
+      });
+    }
+  });
+
+  /* 例の一括削除 */
+  $("deleteExamples").addEventListener("click", function(){
+    var n = state.records.filter(function(r){ return r.example; }).length;
+    if (n === 0) return;
+    confirmDialog("「例」の記録" + n + "件をすべて削除しますか？\n（ご自分の記録は消えません）", function(){
+      state.records = state.records.filter(function(r){ return !r.example; });
+      save();
+      render();
+      showMsg(els.formMsg, "例の記録を削除しました。", false);
+    });
+  });
+
+  /* ---------- CSV / JSON ---------- */
+  function download(filename, text, type){
+    var blob = new Blob([text], { type: type });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  }
+  function stamp(){ return todayKey().replace(/-/g, ""); }
+  function csvCell(v){
+    var s = String(v == null ? "" : v);
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+  $("csvBtn").addEventListener("click", function(){
+    hideMsg(els.backupMsg);
+    if (state.records.length === 0) {
+      showMsg(els.backupMsg, "書き出す記録がありません。", true); return;
+    }
+    var sorted = state.records.slice().sort(function(a,b){
+      if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+      return a.kind < b.kind ? -1 : 1;
+    });
+    var lines = ["入金日,種類・名義,金額（円）,メモ,例かどうか"];
+    sorted.forEach(function(r){
+      lines.push([r.date, csvCell(r.kind), r.amount, csvCell(r.memo), r.example ? "例" : ""].join(","));
+    });
+    download("day13-nenkin-" + stamp() + ".csv", "﻿" + lines.join("\r\n"), "text/csv;charset=utf-8");
+    showMsg(els.backupMsg, "CSVを書き出しました（" + sorted.length + "件）。", false);
+  });
+  $("jsonBtn").addEventListener("click", function(){
+    download("day13-nenkin-backup-" + stamp() + ".json",
+      JSON.stringify(state, null, 2), "application/json");
+    showMsg(els.backupMsg, "JSONバックアップを書き出しました（" + state.records.length + "件）。", false);
+  });
+  var importFile = $("importFile");
+  $("importBtn").addEventListener("click", function(){ importFile.click(); });
+  importFile.addEventListener("change", function(){
+    hideMsg(els.backupMsg);
+    var file = importFile.files && importFile.files[0];
+    importFile.value = "";
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      var parsed = null;
+      try { parsed = normalize(JSON.parse(String(reader.result))); } catch(e) {}
+      if (!parsed) {
+        showMsg(els.backupMsg, "このファイルは読み込めませんでした。年金収入管理のJSONバックアップを選んでください。", true);
+        return;
+      }
+      confirmDialog("今の記録（" + state.records.length + "件）を、読み込んだ記録（" +
+        parsed.records.length + "件）に置き換えますか？", function(){
+        state = parsed;
+        save();
+        resetForm();
+        if (state.records.length > 0) {
+          var maxYear = Math.max.apply(null, state.records.map(function(r){ return Number(r.date.slice(0,4)); }));
+          viewYear = maxYear;
+        }
+        render();
+        showMsg(els.backupMsg, "JSONを読み込みました（" + state.records.length + "件）。", false);
+      });
+    };
+    reader.onerror = function(){
+      showMsg(els.backupMsg, "ファイルを読めませんでした。もう一度お試しください。", true);
+    };
+    reader.readAsText(file);
+  });
+
+  /* ---------- 初期表示 ---------- */
+  resetForm();
+  render();
+})();
+</script>
+</body>
+</html>

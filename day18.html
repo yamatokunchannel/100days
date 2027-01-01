@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Day 18 貯金目標管理</title>
+<script>
+/* 同意確認：公開Web版（GitHub Pages）でのみ行い、保存したファイル（file:）では確認しません */
+(function () {
+  try {
+    if ((location.protocol === "http:" || location.protocol === "https:") &&
+        location.hostname === "yamatokunchannel.github.io" &&
+        localStorage.getItem("100days-consent") !== "yes") {
+      location.replace("https://yamatokunchannel.github.io/100days/notice.html?from=day18.html");
+    }
+  } catch (e) { /* 保存が使えない環境ではそのまま表示 */ }
+})();
+</script>
+<style>
+  :root{
+    --bg:#fdf6ec; --card:#ffffff; --ink:#2b2118; --sub:#6f5f4f;
+    --line:#ecd9bd; --accent:#e07b1f; --accent-dark:#b85e0e;
+    --green:#2e8b57; --green-bg:#e3f4ea; --red:#c62828; --red-bg:#fdecec;
+    --bar-bg:#f3e3cb; --input-bg:#fffdf8; --shadow:0 2px 10px rgba(120,72,10,.10);
+    --chip:#fff3df;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#1d1712; --card:#2a211a; --ink:#f5ead9; --sub:#c9b299;
+      --line:#4a3a2a; --accent:#f09a3e; --accent-dark:#f5b26a;
+      --green:#5fce8f; --green-bg:#173325; --red:#ff8a80; --red-bg:#3d1a1a;
+      --bar-bg:#4a3a2a; --input-bg:#241b14; --shadow:0 2px 10px rgba(0,0,0,.35);
+      --chip:#3a2b1c;
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic",Meiryo,sans-serif;
+    font-size:18px; line-height:1.6;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  .wrap{max-width:880px;margin:0 auto;padding:16px 14px 48px}
+  .notice-btn{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    background:#c62828;color:#fff;font-weight:700;font-size:19px;
+    text-decoration:none;border-radius:14px;padding:16px 12px;min-height:56px;
+    box-shadow:var(--shadow);text-align:center;
+  }
+  .notice-btn:active{background:#a51f1f}
+  header.hero{text-align:center;padding:26px 8px 6px}
+  .day-label{font-size:16px;font-weight:700;color:var(--accent-dark);letter-spacing:.12em}
+  h1{font-size:clamp(30px,7vw,42px);margin:4px 0 6px;line-height:1.25}
+  .hero p{margin:0;color:var(--sub);font-size:18px}
+  .pig{width:92px;height:72px;margin:10px auto 0;display:block}
+
+  .summary{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:22px 0 6px}
+  @media(min-width:640px){.summary{grid-template-columns:repeat(4,1fr)}}
+  .sum-card{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px 10px;text-align:center;box-shadow:var(--shadow)}
+  .sum-card .label{font-size:15px;color:var(--sub);font-weight:700}
+  .sum-card .value{font-size:clamp(20px,5vw,27px);font-weight:800;line-height:1.35;word-break:break-all}
+  .sum-card .value small{font-size:15px;font-weight:700}
+  .overall{margin:12px 0 4px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+  .overall .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .overall .row b{font-size:19px}
+  .overall .pct{font-size:34px;font-weight:800;color:var(--accent-dark)}
+
+  .bar{height:30px;background:var(--bar-bg);border-radius:999px;overflow:hidden;position:relative;margin-top:8px}
+  .bar>i{display:block;height:100%;width:0;border-radius:999px;
+    background:repeating-linear-gradient(45deg,var(--accent) 0 16px,#f2a24d 16px 32px);
+    transition:width .6s ease}
+  .bar.done>i{background:repeating-linear-gradient(45deg,var(--green) 0 16px,#43b978 16px 32px)}
+  @media (prefers-reduced-motion: reduce){.bar>i{transition:none}}
+
+  section.card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:20px 16px;margin-top:20px;box-shadow:var(--shadow)}
+  section.card>h2{margin:0 0 4px;font-size:24px}
+  section.card>.hint{margin:0 0 14px;color:var(--sub);font-size:16px}
+  label.f{display:block;font-weight:700;margin:14px 0 6px;font-size:18px}
+  label.f .req{color:var(--red);font-size:14px;margin-left:6px}
+  input[type=text],input[type=number],input[type=date]{
+    width:100%;font-size:20px;padding:14px;border:2px solid var(--line);border-radius:12px;
+    background:var(--input-bg);color:var(--ink);min-height:56px;font-family:inherit;
+  }
+  input:focus{outline:3px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+  .grid2{display:grid;grid-template-columns:1fr;gap:0 14px}
+  @media(min-width:640px){.grid2{grid-template-columns:1fr 1fr}}
+  button{
+    font-family:inherit;font-size:19px;font-weight:700;border-radius:14px;cursor:pointer;
+    min-height:56px;padding:14px 18px;border:2px solid transparent;
+  }
+  .btn-main{background:var(--accent);color:#fff;width:100%;margin-top:18px;font-size:21px}
+  .btn-main:active{background:var(--accent-dark)}
+  .btn-sub{background:var(--chip);color:var(--ink);border-color:var(--line)}
+  .btn-danger{background:var(--red-bg);color:var(--red);border-color:var(--red)}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .btn-row button{flex:1 1 150px}
+  .hidden{display:none!important}
+
+  .goal{border:2px solid var(--line);border-radius:18px;padding:18px 16px;margin-top:18px;background:var(--input-bg)}
+  .goal.achieved{border-color:var(--green);background:var(--green-bg)}
+  .goal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+  .goal-name{font-size:25px;font-weight:800;line-height:1.35;word-break:break-word}
+  .goal-deadline{color:var(--sub);font-size:16px;margin-top:2px}
+  .badge{display:inline-block;font-size:15px;font-weight:800;padding:4px 12px;border-radius:999px;background:var(--chip);color:var(--accent-dark);border:1.5px solid var(--accent);white-space:nowrap}
+  .badge.done{background:var(--green);color:#fff;border-color:var(--green)}
+  .pct-big{font-size:clamp(44px,11vw,62px);font-weight:800;line-height:1.1;color:var(--accent-dark);margin-top:8px}
+  .goal.achieved .pct-big{color:var(--green)}
+  .pct-big small{font-size:22px;font-weight:700;color:var(--sub)}
+  .amounts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  @media(max-width:480px){.amounts{grid-template-columns:1fr}}
+  .amount-box{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}
+  .amount-box .label{font-size:15px;color:var(--sub);font-weight:700}
+  .amount-box .value{font-size:clamp(22px,6vw,29px);font-weight:800;word-break:break-all}
+  .amount-box.remain .value{color:var(--accent-dark)}
+  .goal.achieved .amount-box.remain .value{color:var(--green)}
+  .celebrate{margin-top:14px;background:var(--green);color:#fff;font-weight:800;font-size:21px;text-align:center;border-radius:14px;padding:14px 10px}
+  .add-box{margin-top:18px;border-top:2px dashed var(--line);padding-top:6px}
+  .add-box h3{margin:8px 0 0;font-size:20px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .chips button{min-height:48px;padding:10px 16px;font-size:17px;background:var(--chip);border-color:var(--line);color:var(--ink);border-radius:999px}
+  .history{margin-top:16px}
+  .history summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:flex;align-items:center}
+  .entry{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .entry .d{color:var(--sub);font-size:16px;white-space:nowrap}
+  .entry .a{font-weight:800;font-size:19px;white-space:nowrap}
+  .entry .m{flex:1 1 120px;word-break:break-word}
+  .entry button{min-height:44px;padding:8px 14px;font-size:16px}
+  .empty{text-align:center;color:var(--sub);padding:26px 10px;font-size:18px}
+  .data-note{color:var(--sub);font-size:16px;margin-top:14px}
+  input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+  .file-label{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--chip);
+    border:2px solid var(--line);border-radius:14px;min-height:56px;padding:14px 18px;
+    font-size:19px;font-weight:700;cursor:pointer;text-align:center}
+  .file-name{color:var(--sub);font-size:16px;margin-top:6px;word-break:break-all}
+
+  .toast{
+    position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(22px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    background:#2b2118;color:#fff;font-weight:700;font-size:18px;padding:14px 22px;border-radius:999px;
+    opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:60;max-width:92vw;text-align:center;
+    box-shadow:0 6px 24px rgba(0,0,0,.3);
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .modal-bg{position:fixed;inset:0;background:rgba(30,20,10,.55);display:none;align-items:center;justify-content:center;z-index:70;padding:18px}
+  .modal-bg.show{display:flex}
+  .modal{background:var(--card);color:var(--ink);border-radius:20px;padding:24px 20px;max-width:440px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+  .modal p{font-size:19px;margin:0 0 6px;white-space:pre-line}
+  .modal .btn-row button{min-height:56px}
+  .confetti{position:fixed;top:-14px;width:12px;height:18px;z-index:80;pointer-events:none;border-radius:3px}
+  footer{text-align:center;color:var(--sub);font-size:15px;margin-top:30px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="notice-btn" href="https://yamatokunchannel.github.io/100days/notice.html?from=day18.html">⚠ ご利用前に必ずお読みください</a>
+
+  <header class="hero">
+    <div class="day-label">100日アプリ開発チャレンジ ｜ Day 18</div>
+    <h1>貯金目標管理</h1>
+    <p>目標金額と達成率が、ひと目でわかります</p>
+    <svg class="pig" viewBox="0 0 120 92" role="img" aria-label="貯金箱のブタのイラスト">
+      <ellipse cx="58" cy="56" rx="44" ry="30" fill="#f6b8c8"/>
+      <circle cx="96" cy="50" r="15" fill="#f6b8c8"/>
+      <ellipse cx="104" cy="52" rx="8" ry="10" fill="#ef8fab"/>
+      <circle cx="102" cy="50" r="1.8" fill="#8a3a52"/><circle cx="107" cy="50" r="1.8" fill="#8a3a52"/>
+      <circle cx="92" cy="44" r="2.6" fill="#40222c"/>
+      <path d="M78 30 q4-12 14-10 q-2 10-8 14z" fill="#ef8fab"/>
+      <rect x="34" y="80" width="10" height="10" rx="3" fill="#ef8fab"/>
+      <rect x="72" y="80" width="10" height="10" rx="3" fill="#ef8fab"/>
+      <path d="M16 48 q-10-2-8-12" stroke="#ef8fab" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <rect x="40" y="26" width="34" height="6" rx="3" fill="#8a3a52"/>
+      <circle cx="57" cy="14" r="12" fill="#f7c948" stroke="#d99a16" stroke-width="3"/>
+      <text x="57" y="20" text-anchor="middle" font-size="15" font-weight="bold" fill="#8a5a00">¥</text>
+    </svg>
+  </header>
+
+  <div class="summary" aria-label="全体のまとめ">
+    <div class="sum-card"><div class="label">目標の数</div><div class="value" id="sumCount">0<small> 件</small></div></div>
+    <div class="sum-card"><div class="label">達成した目標</div><div class="value" id="sumDone">0<small> 件</small></div></div>
+    <div class="sum-card"><div class="label">目標金額の合計</div><div class="value" id="sumTarget">0<small> 円</small></div></div>
+    <div class="sum-card"><div class="label">貯めた合計</div><div class="value" id="sumSaved">0<small> 円</small></div></div>
+  </div>
+  <div class="overall">
+    <div class="row"><b>全体の達成率</b><span class="pct" id="overallPct">0%</span></div>
+    <div class="bar" id="overallBar"><i></i></div>
+    <div class="row" style="margin-top:8px"><span id="overallRemain">あと 0 円</span></div>
+  </div>
+
+  <section class="card" id="goalFormCard">
+    <h2 id="goalFormTitle">新しい目標を作る</h2>
+    <p class="hint">何のために、いくら貯めたいかを入れてください。</p>
+    <label class="f" for="gName">目標の名前<span class="req">必須</span></label>
+    <input type="text" id="gName" placeholder="例：旅行資金" autocomplete="off">
+    <div class="grid2">
+      <div>
+        <label class="f" for="gTarget">目標金額（円）<span class="req">必須</span></label>
+        <input type="number" id="gTarget" placeholder="例：300000" min="1" step="1" inputmode="numeric">
+      </div>
+      <div>
+        <label class="f" for="gDeadline">期限メモ（任意）</label>
+        <input type="text" id="gDeadline" placeholder="例：2027年7月まで" autocomplete="off">
+      </div>
+    </div>
+    <button class="btn-main" id="gSaveBtn" type="button">この目標を登録する</button>
+    <button class="btn-sub hidden" id="gCancelBtn" type="button" style="width:100%;margin-top:10px">編集をやめる</button>
+  </section>
+
+  <section class="card">
+    <h2>貯金目標の一覧</h2>
+    <p class="hint">貯めたお金を記録すると、達成率と残りの金額が自動で計算されます。</p>
+    <div id="goalList"></div>
+    <div class="btn-row hidden" id="exampleRow">
+      <button class="btn-danger" id="deleteExamplesBtn" type="button">「例」の目標をまとめて削除</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>データの保存・読み込み</h2>
+    <p class="hint">記録はこの端末のブラウザに自動保存されます。機種変更やブラウザの変更の前に、JSONバックアップを書き出しておくと安心です。</p>
+    <div class="btn-row">
+      <button class="btn-sub" id="csvBtn" type="button">CSVを書き出す</button>
+      <button class="btn-sub" id="jsonExportBtn" type="button">JSONバックアップを書き出す</button>
+    </div>
+    <label class="f" for="jsonFile">JSONバックアップを読み込む（今の記録と置き換わります）</label>
+    <label class="file-label" for="jsonFile">ファイルを選ぶ</label>
+    <input type="file" id="jsonFile" accept=".json,application/json">
+    <div class="file-name" id="jsonFileName">まだファイルが選ばれていません</div>
+    <p class="data-note">読み込む前に確認画面が出ます。間違えたファイルを選んでも、確認で「やめる」を押せば今の記録はそのまま残ります。</p>
+  </section>
+
+  <footer>Day 18 貯金目標管理 ｜ 100日アプリ開発チャレンジ</footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalText">
+    <p id="modalText"></p>
+    <div class="btn-row">
+      <button class="btn-sub" id="modalCancel" type="button">やめる</button>
+      <button class="btn-danger" id="modalOk" type="button">はい</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var STORAGE_KEY = "100days-day18-savings-v1";
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function todayStr(){
+  var d = new Date();
+  var m = String(d.getMonth()+1).padStart(2,"0");
+  var day = String(d.getDate()).padStart(2,"0");
+  return d.getFullYear() + "-" + m + "-" + day;
+}
+function yen(n){ return Math.round(Number(n)||0).toLocaleString("ja-JP") + " 円"; }
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function fmtDate(s){
+  if(!s) return "";
+  var p = String(s).split("-");
+  if(p.length === 3) return p[0] + "年" + Number(p[1]) + "月" + Number(p[2]) + "日";
+  return s;
+}
+
+function seedExamples(){
+  var t = todayStr();
+  return [
+    { id: uid(), name: "例）旅行資金", target: 300000, deadline: "2027年7月まで", example: true,
+      entries: [
+        { id: uid(), date: t, amount: 50000, memo: "例）最初の貯金" },
+        { id: uid(), date: t, amount: 30000, memo: "例）今月分" }
+      ] },
+    { id: uid(), name: "例）新しい冷蔵庫", target: 150000, deadline: "今年中", example: true,
+      entries: [
+        { id: uid(), date: t, amount: 150000, memo: "例）目標達成の見本" }
+      ] }
+  ];
+}
+
+var goals = [];
+function load(){
+  try{
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if(raw === null){
+      goals = seedExamples();
+      save();
+    } else {
+      var data = JSON.parse(raw);
+      goals = Array.isArray(data.goals) ? data.goals : [];
+    }
+  }catch(e){ goals = []; }
+}
+function save(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify({ goals: goals })); }catch(e){}
+}
+function savedOf(g){
+  return (g.entries || []).reduce(function(s,e){ return s + (Number(e.amount)||0); }, 0);
+}
+function pctOf(g){
+  if(!g.target || g.target <= 0) return 0;
+  return savedOf(g) / g.target * 100;
+}
+
+/* ---------- お知らせ・確認 ---------- */
+var toastTimer = null;
+function toast(msg){
+  var t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 3200);
+}
+var modalResolve = null;
+function confirmModal(message, okLabel){
+  return new Promise(function(resolve){
+    modalResolve = resolve;
+    document.getElementById("modalText").textContent = message;
+    document.getElementById("modalOk").textContent = okLabel || "はい";
+    document.getElementById("modalBg").classList.add("show");
+    document.getElementById("modalCancel").focus();
+  });
+}
+function closeModal(result){
+  document.getElementById("modalBg").classList.remove("show");
+  if(modalResolve){ var r = modalResolve; modalResolve = null; r(result); }
+}
+document.getElementById("modalOk").addEventListener("click", function(){ closeModal(true); });
+document.getElementById("modalCancel").addEventListener("click", function(){ closeModal(false); });
+document.getElementById("modalBg").addEventListener("click", function(e){
+  if(e.target === this) closeModal(false);
+});
+
+function celebrate(){
+  if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var colors = ["#e07b1f","#2e8b57","#f7c948","#ef8fab","#4a90d9"];
+  for(var i=0;i<50;i++){
+    var p = document.createElement("div");
+    p.className = "confetti";
+    p.style.left = Math.random()*100 + "vw";
+    p.style.background = colors[i % colors.length];
+    document.body.appendChild(p);
+    (function(el){
+      var x = (Math.random()-0.5)*220;
+      var rot = Math.random()*720 - 360;
+      var dur = 1800 + Math.random()*1400;
+      el.animate([
+        { transform: "translate(0,0) rotate(0deg)", opacity: 1 },
+        { transform: "translate(" + x + "px," + (window.innerHeight+60) + "px) rotate(" + rot + "deg)", opacity: 0.9 }
+      ], { duration: dur, easing: "cubic-bezier(.2,.7,.4,1)" }).onfinish = function(){ el.remove(); };
+    })(p);
+  }
+}
+
+/* ---------- 表示 ---------- */
+function render(){
+  var totalTarget = goals.reduce(function(s,g){ return s + (Number(g.target)||0); }, 0);
+  var totalSaved  = goals.reduce(function(s,g){ return s + savedOf(g); }, 0);
+  var doneCount   = goals.filter(function(g){ return pctOf(g) >= 100; }).length;
+  var overallPct  = totalTarget > 0 ? totalSaved / totalTarget * 100 : 0;
+
+  document.getElementById("sumCount").innerHTML  = goals.length + "<small> 件</small>";
+  document.getElementById("sumDone").innerHTML   = doneCount + "<small> 件</small>";
+  document.getElementById("sumTarget").innerHTML = Math.round(totalTarget).toLocaleString("ja-JP") + "<small> 円</small>";
+  document.getElementById("sumSaved").innerHTML  = Math.round(totalSaved).toLocaleString("ja-JP") + "<small> 円</small>";
+  document.getElementById("overallPct").textContent = (Math.round(overallPct*10)/10).toLocaleString("ja-JP") + "%";
+  var ob = document.getElementById("overallBar");
+  ob.querySelector("i").style.width = Math.min(100, overallPct) + "%";
+  ob.classList.toggle("done", overallPct >= 100 && totalTarget > 0);
+  document.getElementById("overallRemain").textContent =
+    totalTarget === 0 ? "目標を登録すると、ここに全体の進み具合が出ます" :
+    overallPct >= 100 ? "全体の目標を達成しました。おめでとうございます！" :
+    "目標まであと " + yen(totalTarget - totalSaved);
+
+  var list = document.getElementById("goalList");
+  if(goals.length === 0){
+    list.innerHTML = '<div class="empty">まだ目標がありません。<br>上の欄から最初の目標を作ってみましょう。</div>';
+  } else {
+    list.innerHTML = goals.map(goalHtml).join("");
+  }
+  document.getElementById("exampleRow").classList.toggle("hidden",
+    !goals.some(function(g){ return g.example; }));
+}
+
+function goalHtml(g){
+  var saved = savedOf(g);
+  var pct = pctOf(g);
+  var pctText = (Math.round(pct*10)/10).toLocaleString("ja-JP");
+  var done = pct >= 100;
+  var remain = g.target - saved;
+  var entries = (g.entries || []).slice().sort(function(a,b){
+    return String(b.date).localeCompare(String(a.date));
+  });
+  var historyHtml = entries.length === 0
+    ? '<p class="hint" style="margin:8px 0">まだ記録がありません。</p>'
+    : entries.map(function(e){
+        return '<div class="entry">' +
+          '<span class="d">' + esc(fmtDate(e.date)) + '</span>' +
+          '<span class="a">' + yen(e.amount) + '</span>' +
+          '<span class="m">' + esc(e.memo || "") + '</span>' +
+          '<button type="button" class="btn-danger" data-del-entry="' + esc(g.id) + '" data-entry="' + esc(e.id) + '">削除</button>' +
+        '</div>';
+      }).join("");
+
+  return '<article class="goal' + (done ? " achieved" : "") + '">' +
+    '<div class="goal-head"><div>' +
+      '<div class="goal-name">' + esc(g.name) + '</div>' +
+      (g.deadline ? '<div class="goal-deadline">期限メモ：' + esc(g.deadline) + '</div>' : "") +
+    '</div>' +
+    (done ? '<span class="badge done">達成！</span>'
+          : '<span class="badge">貯金中</span>') +
+    '</div>' +
+    '<div class="pct-big">' + pctText + '% <small>達成</small></div>' +
+    '<div class="bar' + (done ? " done" : "") + '"><i style="width:' + Math.min(100,pct) + '%"></i></div>' +
+    '<div class="amounts">' +
+      '<div class="amount-box"><div class="label">貯めた金額 ／ 目標金額</div>' +
+        '<div class="value">' + yen(saved) + '</div>' +
+        '<div class="label">目標 ' + yen(g.target) + '</div></div>' +
+      '<div class="amount-box remain"><div class="label">' + (done ? "目標を超えた金額" : "あと必要な金額") + '</div>' +
+        '<div class="value">' + yen(Math.abs(remain)) + '</div>' +
+        '<div class="label">' + (done ? "よく頑張りました" : "残り " + yen(remain)) + '</div></div>' +
+    '</div>' +
+    (done ? '<div class="celebrate">目標達成！ おめでとうございます</div>' : "") +
+    '<div class="add-box"><h3>貯めたお金を記録する</h3>' +
+      '<div class="grid2">' +
+        '<div><label class="f" for="d-' + esc(g.id) + '">日付</label>' +
+          '<input type="date" id="d-' + esc(g.id) + '" value="' + todayStr() + '"></div>' +
+        '<div><label class="f" for="a-' + esc(g.id) + '">金額（円）</label>' +
+          '<input type="number" id="a-' + esc(g.id) + '" placeholder="例：10000" min="1" step="1" inputmode="numeric"></div>' +
+      '</div>' +
+      '<div class="chips" aria-label="金額をすばやく入れる">' +
+        [1000,5000,10000,30000].map(function(v){
+          return '<button type="button" data-chip="' + esc(g.id) + '" data-amount="' + v + '">＋' + v.toLocaleString("ja-JP") + '円</button>';
+        }).join("") +
+      '</div>' +
+      '<label class="f" for="m-' + esc(g.id) + '">メモ（任意）</label>' +
+      '<input type="text" id="m-' + esc(g.id) + '" placeholder="例：今月分" autocomplete="off">' +
+      '<button type="button" class="btn-main" data-add="' + esc(g.id) + '">この金額を記録する</button>' +
+    '</div>' +
+    '<details class="history"><summary>記録の履歴（' + entries.length + '件）を見る</summary>' + historyHtml + '</details>' +
+    '<div class="btn-row">' +
+      '<button type="button" class="btn-sub" data-edit-goal="' + esc(g.id) + '">目標を編集</button>' +
+      '<button type="button" class="btn-danger" data-del-goal="' + esc(g.id) + '">目標を削除</button>' +
+    '</div>' +
+  '</article>';
+}
+
+/* ---------- 目標の登録・編集 ---------- */
+var editingId = null;
+function resetGoalForm(){
+  editingId = null;
+  document.getElementById("gName").value = "";
+  document.getElementById("gTarget").value = "";
+  document.getElementById("gDeadline").value = "";
+  document.getElementById("goalFormTitle").textContent = "新しい目標を作る";
+  document.getElementById("gSaveBtn").textContent = "この目標を登録する";
+  document.getElementById("gCancelBtn").classList.add("hidden");
+}
+document.getElementById("gCancelBtn").addEventListener("click", resetGoalForm);
+document.getElementById("gSaveBtn").addEventListener("click", function(){
+  var name = document.getElementById("gName").value.trim();
+  var target = Number(document.getElementById("gTarget").value);
+  var deadline = document.getElementById("gDeadline").value.trim();
+  if(!name){ toast("目標の名前を入れてください"); document.getElementById("gName").focus(); return; }
+  if(!target || target <= 0){ toast("目標金額を入れてください"); document.getElementById("gTarget").focus(); return; }
+  target = Math.round(target);
+  if(editingId){
+    var g = goals.find(function(x){ return x.id === editingId; });
+    if(g){ g.name = name; g.target = target; g.deadline = deadline; delete g.example; }
+    toast("目標を更新しました");
+  } else {
+    goals.push({ id: uid(), name: name, target: target, deadline: deadline, entries: [] });
+    toast("目標を登録しました");
+  }
+  save(); resetGoalForm(); render();
+});
+
+/* ---------- 一覧のボタン ---------- */
+document.getElementById("goalList").addEventListener("click", function(ev){
+  var btn = ev.target.closest("button");
+  if(!btn) return;
+
+  if(btn.dataset.chip){
+    var input = document.getElementById("a-" + btn.dataset.chip);
+    input.value = (Number(input.value) || 0) + Number(btn.dataset.amount);
+    input.focus();
+    return;
+  }
+  if(btn.dataset.add){
+    var gid = btn.dataset.add;
+    var goal = goals.find(function(x){ return x.id === gid; });
+    if(!goal) return;
+    var date = document.getElementById("d-" + gid).value || todayStr();
+    var amount = Math.round(Number(document.getElementById("a-" + gid).value));
+    var memo = document.getElementById("m-" + gid).value.trim();
+    if(!amount || amount <= 0){
+      toast("金額を入れてください");
+      document.getElementById("a-" + gid).focus();
+      return;
+    }
+    var wasDone = pctOf(goal) >= 100;
+    goal.entries = goal.entries || [];
+    goal.entries.push({ id: uid(), date: date, amount: amount, memo: memo });
+    save(); render();
+    if(!wasDone && pctOf(goal) >= 100){
+      celebrate();
+      toast("目標達成！ おめでとうございます");
+    } else {
+      toast(yen(amount) + " を記録しました（達成率 " +
+        (Math.round(pctOf(goal)*10)/10).toLocaleString("ja-JP") + "%）");
+    }
+    return;
+  }
+  if(btn.dataset.delEntry){
+    var g2 = goals.find(function(x){ return x.id === btn.dataset.delEntry; });
+    if(!g2) return;
+    var entry = (g2.entries || []).find(function(e){ return e.id === btn.dataset.entry; });
+    if(!entry) return;
+    confirmModal(fmtDate(entry.date) + " の " + yen(entry.amount) + " の記録を削除しますか？", "削除する")
+      .then(function(ok){
+        if(!ok) return;
+        g2.entries = g2.entries.filter(function(e){ return e.id !== entry.id; });
+        save(); render(); toast("記録を削除しました");
+      });
+    return;
+  }
+  if(btn.dataset.editGoal){
+    var g3 = goals.find(function(x){ return x.id === btn.dataset.editGoal; });
+    if(!g3) return;
+    editingId = g3.id;
+    document.getElementById("gName").value = g3.name;
+    document.getElementById("gTarget").value = g3.target;
+    document.getElementById("gDeadline").value = g3.deadline || "";
+    document.getElementById("goalFormTitle").textContent = "目標を編集する";
+    document.getElementById("gSaveBtn").textContent = "変更を保存する";
+    document.getElementById("gCancelBtn").classList.remove("hidden");
+    document.getElementById("goalFormCard").scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("gName").focus();
+    return;
+  }
+  if(btn.dataset.delGoal){
+    var g4 = goals.find(function(x){ return x.id === btn.dataset.delGoal; });
+    if(!g4) return;
+    confirmModal("目標「" + g4.name + "」と、その記録 " + (g4.entries||[]).length +
+      " 件をすべて削除しますか？\nこの操作は元に戻せません。", "削除する")
+      .then(function(ok){
+        if(!ok) return;
+        goals = goals.filter(function(x){ return x.id !== g4.id; });
+        if(editingId === g4.id) resetGoalForm();
+        save(); render(); toast("目標を削除しました");
+      });
+  }
+});
+
+document.getElementById("deleteExamplesBtn").addEventListener("click", function(){
+  var n = goals.filter(function(g){ return g.example; }).length;
+  confirmModal("「例」の目標 " + n + " 件をまとめて削除しますか？", "削除する").then(function(ok){
+    if(!ok) return;
+    goals = goals.filter(function(g){ return !g.example; });
+    save(); render(); toast("例の目標を削除しました");
+  });
+});
+
+/* ---------- CSV・JSON ---------- */
+function download(filename, text, type){
+  var blob = new Blob([text], { type: type });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+}
+function csvCell(v){
+  var s = String(v == null ? "" : v);
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+document.getElementById("csvBtn").addEventListener("click", function(){
+  var rows = [["目標名","目標金額（円）","期限メモ","貯めた合計（円）","達成率（%）","残り（円）","記録日","記録金額（円）","記録メモ"]];
+  goals.forEach(function(g){
+    var saved = savedOf(g);
+    var base = [g.name, g.target, g.deadline || "", saved,
+      Math.round(pctOf(g)*10)/10, Math.max(0, g.target - saved)];
+    if(!g.entries || g.entries.length === 0){
+      rows.push(base.concat(["","",""]));
+    } else {
+      g.entries.slice().sort(function(a,b){ return String(a.date).localeCompare(String(b.date)); })
+        .forEach(function(e){ rows.push(base.concat([e.date, e.amount, e.memo || ""])); });
+    }
+  });
+  var csv = "﻿" + rows.map(function(r){ return r.map(csvCell).join(","); }).join("\r\n");
+  download("day18-chokin-mokuhyo-" + todayStr() + ".csv", csv, "text/csv;charset=utf-8");
+  toast("CSVを書き出しました");
+});
+document.getElementById("jsonExportBtn").addEventListener("click", function(){
+  var data = { app: "day18-chokin-mokuhyo", version: 1, exportedAt: new Date().toISOString(), goals: goals };
+  download("day18-chokin-mokuhyo-backup-" + todayStr() + ".json",
+    JSON.stringify(data, null, 2), "application/json");
+  toast("JSONバックアップを書き出しました");
+});
+document.getElementById("jsonFile").addEventListener("change", function(){
+  var file = this.files && this.files[0];
+  this.value = "";
+  if(!file) return;
+  document.getElementById("jsonFileName").textContent = "選んだファイル：" + file.name;
+  var reader = new FileReader();
+  reader.onload = function(){
+    var data;
+    try{ data = JSON.parse(String(reader.result)); }
+    catch(e){ toast("このファイルは読み込めませんでした"); return; }
+    var imported = Array.isArray(data) ? data : data.goals;
+    if(!Array.isArray(imported) || imported.some(function(g){
+      return !g || typeof g.name !== "string" || !(Number(g.target) > 0);
+    })){
+      toast("貯金目標のバックアップファイルではないようです");
+      return;
+    }
+    confirmModal("バックアップの目標 " + imported.length + " 件で、今の記録を置き換えますか？\n今の記録は消えてしまいます。", "置き換える")
+      .then(function(ok){
+        if(!ok){ toast("読み込みをやめました"); return; }
+        goals = imported.map(function(g){
+          return {
+            id: g.id || uid(), name: g.name, target: Math.round(Number(g.target)),
+            deadline: g.deadline || "", example: !!g.example,
+            entries: Array.isArray(g.entries) ? g.entries.filter(function(e){
+              return e && Number(e.amount) > 0;
+            }).map(function(e){
+              return { id: e.id || uid(), date: e.date || todayStr(),
+                       amount: Math.round(Number(e.amount)), memo: e.memo || "" };
+            }) : []
+          };
+        });
+        resetGoalForm(); save(); render();
+        toast("バックアップを読み込みました");
+      });
+  };
+  reader.readAsText(file);
+});
+
+load();
+render();
+</script>
+</body>
+</html>

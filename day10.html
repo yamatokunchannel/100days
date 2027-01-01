@@ -1,0 +1,827 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Day 10 毎日の習慣チェック</title>
+<style>
+  :root{
+    --bg:#f4f6f1; --card:#ffffff; --ink:#22301f; --sub:#5c6b58;
+    --line:#d8e0d2; --green:#2e7d32; --green-dark:#1b5e20; --green-soft:#e6f2e4;
+    --stamp:#d32f2f; --stamp-soft:#fdecec; --amber:#e65100; --amber-soft:#fff3e0;
+    --red:#c62828; --btn:#ffffff; --input:#ffffff; --shadow:0 2px 10px rgba(34,48,31,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#171c16; --card:#222922; --ink:#eef3ec; --sub:#aebba9;
+      --line:#3a4638; --green:#66bb6a; --green-dark:#a5d6a7; --green-soft:#26382a;
+      --stamp:#ef9a9a; --stamp-soft:#3d2727; --amber:#ffb74d; --amber-soft:#3a2d1c;
+      --red:#ef5350; --btn:#2b342b; --input:#1c231c; --shadow:0 2px 10px rgba(0,0,0,.4);
+    }
+  }
+  *{box-sizing:border-box}
+  html{font-size:18px}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic",Meiryo,sans-serif;
+    line-height:1.6;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .wrap{max-width:900px;margin:0 auto;padding:16px 14px 48px}
+  button{font:inherit;cursor:pointer}
+  button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+
+  .notice-btn{
+    display:block;text-align:center;background:var(--red);color:#fff;text-decoration:none;
+    font-weight:700;font-size:1.05rem;padding:14px 10px;border-radius:12px;margin-bottom:18px;
+    box-shadow:var(--shadow);
+  }
+  header{text-align:center;margin:6px 0 18px}
+  header .day{color:var(--green);font-weight:700;letter-spacing:.08em;font-size:.95rem}
+  h1{margin:2px 0 4px;font-size:2rem;line-height:1.25}
+  header p{margin:0;color:var(--sub);font-size:1rem}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);margin-bottom:18px}
+  .card h2{margin:0 0 12px;font-size:1.3rem}
+  .card h2 .small{font-size:.9rem;color:var(--sub);font-weight:400}
+
+  /* 日付移動 */
+  .date-nav{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap}
+  .date-nav button{
+    flex:0 0 auto;min-height:56px;padding:8px 16px;border-radius:12px;
+    border:2px solid var(--green);background:var(--btn);color:var(--green-dark);font-weight:700;font-size:1rem;
+  }
+  .date-nav button.today-btn{background:var(--green);color:#fff;border-color:var(--green)}
+  @media (prefers-color-scheme: dark){ .date-nav button.today-btn{color:#10240f} }
+  .date-label{flex:1 1 180px;text-align:center;align-self:center;font-size:1.35rem;font-weight:700;min-width:170px}
+  .date-label .badge{
+    display:inline-block;vertical-align:middle;margin-left:8px;padding:1px 12px;border-radius:999px;
+    background:var(--green-soft);color:var(--green-dark);font-size:.85rem;font-weight:700;
+  }
+  .date-label .badge.past{background:var(--amber-soft);color:var(--amber)}
+  .date-pick{margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--sub);font-size:.95rem}
+  .date-pick input{font:inherit;font-size:1rem;padding:10px;border:2px solid var(--line);border-radius:10px;background:var(--input);color:var(--ink);min-height:52px}
+
+  /* 進み具合 */
+  .progress-row{display:flex;align-items:center;gap:14px;margin-top:16px}
+  .progress-num{font-size:1.5rem;font-weight:800;white-space:nowrap}
+  .progress-num span{color:var(--green)}
+  .bar{flex:1;height:22px;background:var(--green-soft);border-radius:999px;overflow:hidden}
+  .bar>div{height:100%;width:0;background:var(--green);border-radius:999px;transition:width .35s ease}
+  @media (prefers-reduced-motion: reduce){ .bar>div{transition:none} }
+  .celebrate{
+    display:none;margin-top:16px;text-align:center;padding:18px 12px;border-radius:14px;
+    background:var(--amber-soft);border:2px dashed var(--amber);
+  }
+  .celebrate.show{display:block}
+  .celebrate .big{font-size:1.6rem;font-weight:800;color:var(--amber)}
+  .celebrate p{margin:4px 0 0}
+
+  /* 習慣カード */
+  .habit{
+    display:flex;gap:14px;align-items:center;padding:14px 6px;
+    border-bottom:1px solid var(--line);
+  }
+  .habit:last-child{border-bottom:none}
+  .stamp-btn{
+    flex:0 0 auto;width:76px;height:76px;border-radius:50%;
+    border:3px dashed var(--sub);background:var(--btn);color:var(--sub);
+    font-size:.95rem;font-weight:700;line-height:1.3;padding:4px;
+  }
+  .stamp-btn.done{
+    border:4px solid var(--stamp);background:var(--stamp-soft);color:var(--stamp);
+    font-size:1.5rem;transform:rotate(-6deg);
+  }
+  .stamp-btn:disabled{opacity:.45;cursor:not-allowed}
+  .habit-main{flex:1;min-width:0}
+  .habit-name{font-size:1.3rem;font-weight:800;word-break:break-word}
+  .habit-name .ex{
+    display:inline-block;vertical-align:middle;margin-left:8px;padding:0 10px;border-radius:999px;
+    background:var(--amber-soft);color:var(--amber);font-size:.75rem;font-weight:700;
+  }
+  .habit-memo{color:var(--sub);font-size:.95rem;word-break:break-word}
+  .habit-stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+  .stat{background:var(--green-soft);border-radius:10px;padding:4px 14px;text-align:center;min-width:118px}
+  .stat .n{font-size:1.45rem;font-weight:800;color:var(--green-dark);line-height:1.25}
+  .stat .t{font-size:.8rem;color:var(--sub)}
+  .habit-actions{display:flex;flex-direction:column;gap:8px}
+  .habit-actions button{
+    min-height:48px;min-width:84px;padding:6px 12px;border-radius:10px;font-size:.95rem;font-weight:700;
+    border:2px solid var(--line);background:var(--btn);color:var(--ink);
+  }
+  .habit-actions button.del{color:var(--red);border-color:var(--red)}
+  .empty{text-align:center;color:var(--sub);padding:22px 8px;font-size:1.05rem}
+  .future-note{display:none;margin-top:12px;padding:12px;border-radius:10px;background:var(--amber-soft);color:var(--amber);font-weight:700;text-align:center}
+  .future-note.show{display:block}
+
+  /* 追加フォーム */
+  .form-row{display:flex;gap:10px;flex-wrap:wrap}
+  .form-row label{flex:1 1 200px;font-weight:700;font-size:.95rem}
+  .form-row input{
+    display:block;width:100%;margin-top:4px;font:inherit;font-size:1.1rem;
+    padding:12px;border:2px solid var(--line);border-radius:10px;background:var(--input);color:var(--ink);min-height:56px;
+  }
+  .big-btn{
+    min-height:60px;padding:12px 22px;border-radius:12px;border:none;
+    background:var(--green);color:#fff;font-size:1.15rem;font-weight:800;
+  }
+  @media (prefers-color-scheme: dark){ .big-btn{color:#10240f} }
+  .sub-btn{
+    min-height:56px;padding:10px 18px;border-radius:12px;font-weight:700;font-size:1rem;
+    border:2px solid var(--green);background:var(--btn);color:var(--green-dark);
+  }
+  .danger-btn{
+    min-height:56px;padding:10px 18px;border-radius:12px;font-weight:700;font-size:1rem;
+    border:2px solid var(--red);background:var(--btn);color:var(--red);
+  }
+  .form-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+  .preset-title{margin:18px 0 8px;font-weight:700}
+  .presets{display:flex;flex-wrap:wrap;gap:10px}
+  .presets button{
+    min-height:52px;padding:8px 18px;border-radius:999px;font-size:1.05rem;font-weight:700;
+    border:2px solid var(--green);background:var(--green-soft);color:var(--green-dark);
+  }
+  .presets button:disabled{opacity:.4;cursor:not-allowed}
+
+  /* 記録表 */
+  .view-tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .view-tabs button{
+    min-height:52px;padding:8px 20px;border-radius:999px;font-weight:800;font-size:1rem;
+    border:2px solid var(--green);background:var(--btn);color:var(--green-dark);
+  }
+  .view-tabs button.on{background:var(--green);color:#fff}
+  @media (prefers-color-scheme: dark){ .view-tabs button.on{color:#10240f} }
+  table.week{width:100%;border-collapse:collapse;font-size:.95rem;table-layout:fixed}
+  table.week th:first-child,table.week td.name{width:24%}
+  table.week th,table.week td{border:1px solid var(--line);padding:6px 2px;text-align:center}
+  table.week th{background:var(--green-soft);color:var(--green-dark);font-size:.85rem;line-height:1.35}
+  table.week th.today-col{background:var(--green);color:#fff}
+  @media (prefers-color-scheme: dark){ table.week th.today-col{color:#10240f} }
+  table.week td.name{text-align:left;font-weight:700;padding:6px 8px;word-break:break-word}
+  .cell-btn{
+    width:min(44px,100%);height:44px;border-radius:50%;border:2px dashed var(--line);
+    background:transparent;color:var(--sub);font-size:1rem;padding:0;
+  }
+  .cell-btn.done{border:3px solid var(--stamp);color:var(--stamp);background:var(--stamp-soft);font-weight:800;font-size:1.15rem}
+  .cell-btn:disabled{opacity:.35;cursor:not-allowed}
+  .month-habit{padding:12px 0;border-bottom:1px solid var(--line)}
+  .month-habit:last-child{border-bottom:none}
+  .month-habit .mh-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:800;font-size:1.1rem;margin-bottom:8px}
+  .month-habit .mh-head .cnt{color:var(--green-dark)}
+  .day-chips{display:flex;flex-wrap:wrap;gap:6px}
+  .day-chip{
+    width:48px;height:48px;border-radius:12px;border:2px dashed var(--line);
+    background:transparent;color:var(--sub);font-size:.95rem;padding:0;line-height:1.2;
+  }
+  .day-chip.done{border:3px solid var(--stamp);color:var(--stamp);background:var(--stamp-soft);font-weight:800}
+  .day-chip.today-chip{outline:3px solid var(--green);outline-offset:1px}
+  .day-chip:disabled{opacity:.35;cursor:not-allowed}
+  .table-note{color:var(--sub);font-size:.9rem;margin:12px 0 0}
+
+  /* 保存・バックアップ */
+  .backup-btns{display:flex;flex-wrap:wrap;gap:10px}
+  .backup-note{color:var(--sub);font-size:.95rem;margin:12px 0 0}
+  .msg{display:none;margin-top:14px;padding:12px;border-radius:10px;background:var(--green-soft);color:var(--green-dark);font-weight:700;text-align:center}
+  .msg.show{display:block}
+  .msg.err{background:var(--stamp-soft);color:var(--stamp)}
+
+  /* 確認ダイアログ */
+  .overlay{
+    display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;
+    align-items:center;justify-content:center;padding:18px;
+  }
+  .overlay.show{display:flex}
+  .dialog{background:var(--card);color:var(--ink);border-radius:16px;padding:24px;max-width:440px;width:100%;box-shadow:var(--shadow)}
+  .dialog p{font-size:1.1rem;margin:0 0 18px;white-space:pre-line}
+  .dialog .row{display:flex;gap:10px;flex-wrap:wrap}
+  .dialog .row button{flex:1;min-height:60px;border-radius:12px;font-size:1.05rem;font-weight:800}
+  .dialog .yes{border:none;background:var(--red);color:#fff}
+  .dialog .no{border:2px solid var(--line);background:var(--btn);color:var(--ink)}
+
+  footer{text-align:center;color:var(--sub);font-size:.9rem;margin-top:8px}
+
+  @media (max-width:560px){
+    html{font-size:17px}
+    h1{font-size:1.65rem}
+    .habit{flex-wrap:wrap}
+    .stamp-btn{width:68px;height:68px}
+    .habit-actions{flex-direction:row;width:100%}
+    .habit-actions button{flex:1}
+    .stat{min-width:104px}
+    .date-nav button{flex:1;padding:8px 6px}
+    .date-label{order:-1;flex:1 1 100%}
+    table.week td.name{font-size:.9rem;padding:6px 4px}
+    table.week th{font-size:.78rem}
+    .cell-btn{height:40px}
+    .card{padding:16px 12px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <a class="notice-btn" href="https://yamatokunchannel.github.io/100days/notice.html?from=day10.html">ご利用前に必ずお読みください</a>
+
+  <header>
+    <div class="day">100日アプリ開発チャレンジ Day 10</div>
+    <h1>毎日の習慣チェック</h1>
+    <p>散歩・運動・読書など、続けたい習慣に毎日スタンプを押しましょう。</p>
+  </header>
+
+  <!-- 日付と今日のチェック -->
+  <section class="card" aria-label="習慣チェック">
+    <div class="date-nav">
+      <button type="button" id="prevDay">◀ 前の日</button>
+      <div class="date-label"><span id="dateLabel"></span><span class="badge" id="dateBadge"></span></div>
+      <button type="button" class="today-btn" id="goToday">今日</button>
+      <button type="button" id="nextDay">次の日 ▶</button>
+    </div>
+    <div class="date-pick">
+      <label for="dateInput">日付を選ぶ：</label>
+      <input type="date" id="dateInput">
+    </div>
+
+    <div class="progress-row">
+      <div class="progress-num"><span id="doneCount">0</span> / <span id="totalCount">0</span> 達成</div>
+      <div class="bar" role="progressbar" aria-label="達成の進み具合" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBarWrap">
+        <div id="progressBar"></div>
+      </div>
+    </div>
+
+    <div class="celebrate" id="celebrate">
+      <div class="big">🎉 今日の習慣、すべて達成です！</div>
+      <p>すばらしい一日ですね。明日もこの調子でいきましょう。</p>
+    </div>
+    <div class="future-note" id="futureNote">未来の日付は、まだチェックできません。「今日」ボタンで今日に戻れます。</div>
+
+    <div id="habitList"></div>
+  </section>
+
+  <!-- 習慣の追加・編集 -->
+  <section class="card" aria-label="習慣の追加">
+    <h2 id="formTitle">習慣を追加する</h2>
+    <div class="form-row">
+      <label>習慣の名前
+        <input type="text" id="habitName" placeholder="例：散歩" maxlength="40">
+      </label>
+      <label>目標・メモ（なくてもOK）
+        <input type="text" id="habitMemo" placeholder="例：30分歩く" maxlength="60">
+      </label>
+    </div>
+    <div class="form-actions">
+      <button type="button" class="big-btn" id="saveHabit">追加する</button>
+      <button type="button" class="sub-btn" id="cancelEdit" style="display:none">編集をやめる</button>
+    </div>
+
+    <p class="preset-title">よくある習慣は、タップですぐ追加できます：</p>
+    <div class="presets" id="presets"></div>
+
+    <div class="form-actions" id="exampleRow" style="display:none">
+      <button type="button" class="danger-btn" id="deleteExamples">例の習慣をすべて削除</button>
+    </div>
+    <div class="msg" id="formMsg" role="status"></div>
+  </section>
+
+  <!-- 記録表 -->
+  <section class="card" aria-label="記録表">
+    <h2>記録表 <span class="small" id="tableRange"></span></h2>
+    <div class="view-tabs">
+      <button type="button" id="tabWeek" class="on">1週間</button>
+      <button type="button" id="tabMonth">1か月</button>
+    </div>
+    <div id="recordTable"></div>
+    <p class="table-note">表の○をタップすると、その日の記録を付けたり消したりできます（押し間違えても直せます）。</p>
+  </section>
+
+  <!-- 保存・バックアップ -->
+  <section class="card" aria-label="保存とバックアップ">
+    <h2>記録の保存・バックアップ</h2>
+    <div class="backup-btns">
+      <button type="button" class="sub-btn" id="csvBtn">CSV書き出し</button>
+      <button type="button" class="sub-btn" id="jsonBtn">JSONバックアップ書き出し</button>
+      <button type="button" class="sub-btn" id="importBtn">JSON読み込み（復元）</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+    </div>
+    <p class="backup-note">記録はこの端末のブラウザに自動で保存され、閉じて開き直しても残ります。大切な記録は、ときどきJSONバックアップを書き出して保管してください。JSON読み込みをすると、今の記録は読み込んだ内容に置き換わります。</p>
+    <div class="msg" id="backupMsg" role="status"></div>
+  </section>
+
+  <footer>100日アプリ開発チャレンジ Day 10「毎日の習慣チェック」</footer>
+</div>
+
+<!-- 確認ダイアログ -->
+<div class="overlay" id="overlay" role="alertdialog" aria-modal="true" aria-labelledby="dialogText">
+  <div class="dialog">
+    <p id="dialogText"></p>
+    <div class="row">
+      <button type="button" class="no" id="dialogNo">やめる</button>
+      <button type="button" class="yes" id="dialogYes">はい</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* 同意確認（Web版のみ。ファイルとして開いた場合は確認なし） */
+  if (location.protocol === "http:" || location.protocol === "https:") {
+    var agreed = null;
+    try { agreed = localStorage.getItem("100days-consent"); } catch(e) {}
+    if (agreed !== "yes") {
+      location.replace("notice.html?from=day10.html");
+      return;
+    }
+  }
+
+  var STORAGE_KEY = "day10-habit-check-v1";
+  var WEEKDAYS = ["日","月","火","水","木","金","土"];
+  var PRESETS = [
+    {name:"散歩", memo:"30分歩く"},
+    {name:"体操", memo:"ラジオ体操"},
+    {name:"運動", memo:""},
+    {name:"読書", memo:"15分読む"},
+    {name:"早起き", memo:""},
+    {name:"ストレッチ", memo:"10分"},
+    {name:"水分補給", memo:"こまめに水を飲む"},
+    {name:"日記", memo:"ひとこと書く"},
+    {name:"脳トレ", memo:""},
+    {name:"掃除", memo:"1か所きれいに"}
+  ];
+
+  /* ---------- 日付の道具 ---------- */
+  function pad(n){ return (n < 10 ? "0" : "") + n; }
+  function toKey(d){ return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()); }
+  function fromKey(key){
+    var p = key.split("-");
+    return new Date(Number(p[0]), Number(p[1])-1, Number(p[2]));
+  }
+  function addDays(d, n){
+    var r = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    r.setDate(r.getDate() + n);
+    return r;
+  }
+  function todayKey(){ return toKey(new Date()); }
+  function labelOf(key){
+    var d = fromKey(key);
+    return d.getFullYear() + "年" + (d.getMonth()+1) + "月" + d.getDate() + "日（" + WEEKDAYS[d.getDay()] + "）";
+  }
+
+  /* ---------- データ ---------- */
+  function exampleData(){
+    return {
+      habits: [
+        {id:"ex1", name:"散歩", memo:"30分歩く", example:true},
+        {id:"ex2", name:"体操", memo:"ラジオ体操", example:true},
+        {id:"ex3", name:"読書", memo:"15分読む", example:true},
+        {id:"ex4", name:"早起き", memo:"", example:true}
+      ],
+      checks: {}
+    };
+  }
+  function normalize(data){
+    if (!data || !Array.isArray(data.habits)) return null;
+    var habits = [];
+    data.habits.forEach(function(h){
+      if (h && typeof h.name === "string" && h.name.trim() !== "") {
+        habits.push({
+          id: String(h.id || ("h" + Date.now() + Math.random().toString(36).slice(2,8))),
+          name: h.name.trim().slice(0,40),
+          memo: typeof h.memo === "string" ? h.memo.slice(0,60) : "",
+          example: !!h.example
+        });
+      }
+    });
+    var checks = {};
+    if (data.checks && typeof data.checks === "object") {
+      habits.forEach(function(h){
+        var arr = data.checks[h.id];
+        if (Array.isArray(arr)) {
+          var seen = {};
+          checks[h.id] = arr.filter(function(k){
+            if (typeof k !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(k) || seen[k]) return false;
+            seen[k] = true; return true;
+          }).sort();
+        }
+      });
+    }
+    return {habits: habits, checks: checks};
+  }
+  function load(){
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = normalize(JSON.parse(raw));
+        if (parsed) return parsed;
+      }
+    } catch(e) {}
+    return exampleData();
+  }
+  var state = load();
+  function save(){
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+  }
+  save(); /* 初回は例の習慣を保存しておく */
+
+  var selectedKey = todayKey();
+  var editingId = null;
+  var viewMode = "week"; /* week | month */
+
+  /* ---------- 集計 ---------- */
+  function isChecked(habitId, key){
+    var arr = state.checks[habitId];
+    return !!arr && arr.indexOf(key) !== -1;
+  }
+  function streakOf(habitId){
+    var arr = state.checks[habitId] || [];
+    if (arr.length === 0) return 0;
+    var set = {};
+    arr.forEach(function(k){ set[k] = true; });
+    var d = new Date();
+    if (!set[toKey(d)]) d = addDays(d, -1); /* 今日がまだでも、昨日までの連続は続いている */
+    var n = 0;
+    while (set[toKey(d)]) { n++; d = addDays(d, -1); }
+    return n;
+  }
+  function monthCountOf(habitId, year, month){ /* month: 0-11 */
+    var prefix = year + "-" + pad(month+1) + "-";
+    var arr = state.checks[habitId] || [];
+    var n = 0;
+    arr.forEach(function(k){ if (k.indexOf(prefix) === 0) n++; });
+    return n;
+  }
+
+  /* ---------- 要素 ---------- */
+  function $(id){ return document.getElementById(id); }
+  var els = {
+    dateLabel:$("dateLabel"), dateBadge:$("dateBadge"), dateInput:$("dateInput"),
+    doneCount:$("doneCount"), totalCount:$("totalCount"),
+    progressBar:$("progressBar"), progressBarWrap:$("progressBarWrap"),
+    celebrate:$("celebrate"), futureNote:$("futureNote"), habitList:$("habitList"),
+    formTitle:$("formTitle"), habitName:$("habitName"), habitMemo:$("habitMemo"),
+    saveHabit:$("saveHabit"), cancelEdit:$("cancelEdit"), presets:$("presets"),
+    exampleRow:$("exampleRow"), deleteExamples:$("deleteExamples"), formMsg:$("formMsg"),
+    tabWeek:$("tabWeek"), tabMonth:$("tabMonth"), tableRange:$("tableRange"),
+    recordTable:$("recordTable"), backupMsg:$("backupMsg"),
+    overlay:$("overlay"), dialogText:$("dialogText"), dialogYes:$("dialogYes"), dialogNo:$("dialogNo")
+  };
+
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function showMsg(el, text, isErr){
+    el.textContent = text;
+    el.className = "msg show" + (isErr ? " err" : "");
+    clearTimeout(el._timer);
+    el._timer = setTimeout(function(){ el.className = "msg"; }, 5000);
+  }
+
+  /* ---------- 確認ダイアログ ---------- */
+  var dialogCallback = null;
+  function askConfirm(text, yesLabel, cb){
+    els.dialogText.textContent = text;
+    els.dialogYes.textContent = yesLabel || "はい";
+    dialogCallback = cb;
+    els.overlay.className = "overlay show";
+    els.dialogNo.focus();
+  }
+  function closeDialog(){
+    els.overlay.className = "overlay";
+    dialogCallback = null;
+  }
+  els.dialogNo.addEventListener("click", closeDialog);
+  els.dialogYes.addEventListener("click", function(){
+    var cb = dialogCallback;
+    closeDialog();
+    if (cb) cb();
+  });
+  els.overlay.addEventListener("click", function(e){ if (e.target === els.overlay) closeDialog(); });
+
+  /* ---------- チェックの付け外し ---------- */
+  function toggleCheck(habitId, key){
+    if (key > todayKey()) return;
+    if (!state.checks[habitId]) state.checks[habitId] = [];
+    var arr = state.checks[habitId];
+    var i = arr.indexOf(key);
+    if (i === -1) { arr.push(key); arr.sort(); }
+    else arr.splice(i, 1);
+    save();
+    render();
+  }
+
+  /* ---------- 表示 ---------- */
+  function render(){
+    var tk = todayKey();
+    var isToday = selectedKey === tk;
+    var isFuture = selectedKey > tk;
+    var now = new Date();
+
+    els.dateLabel.textContent = labelOf(selectedKey);
+    els.dateBadge.textContent = isToday ? "今日" : (isFuture ? "未来" : "過去の記録");
+    els.dateBadge.className = "badge" + (isToday ? "" : " past");
+    els.dateInput.value = selectedKey;
+    els.futureNote.className = "future-note" + (isFuture ? " show" : "");
+
+    var done = 0;
+    state.habits.forEach(function(h){ if (isChecked(h.id, selectedKey)) done++; });
+    els.doneCount.textContent = done;
+    els.totalCount.textContent = state.habits.length;
+    var pct = state.habits.length ? Math.round(done / state.habits.length * 100) : 0;
+    els.progressBar.style.width = pct + "%";
+    els.progressBarWrap.setAttribute("aria-valuenow", pct);
+    els.celebrate.className = "celebrate" + ((isToday && state.habits.length > 0 && done === state.habits.length) ? " show" : "");
+
+    /* 習慣一覧 */
+    if (state.habits.length === 0) {
+      els.habitList.innerHTML = '<div class="empty">習慣がまだありません。<br>下の「習慣を追加する」から、続けたい習慣を登録しましょう。</div>';
+    } else {
+      els.habitList.innerHTML = state.habits.map(function(h){
+        var checked = isChecked(h.id, selectedKey);
+        var streak = streakOf(h.id);
+        var monthN = monthCountOf(h.id, now.getFullYear(), now.getMonth());
+        return '<div class="habit">' +
+          '<button type="button" class="stamp-btn' + (checked ? " done" : "") + '" data-check="' + esc(h.id) + '"' +
+            (isFuture ? " disabled" : "") +
+            ' aria-pressed="' + checked + '" aria-label="' + esc(h.name) + (checked ? "（達成済み。押すと取り消し）" : "（押すと達成）") + '">' +
+            (checked ? "○<br><span style=\"font-size:.8rem\">できた</span>" : "押して<br>スタンプ") +
+          '</button>' +
+          '<div class="habit-main">' +
+            '<div class="habit-name">' + esc(h.name) + (h.example ? '<span class="ex">例</span>' : "") + '</div>' +
+            (h.memo ? '<div class="habit-memo">' + esc(h.memo) + '</div>' : "") +
+            '<div class="habit-stats">' +
+              '<div class="stat"><div class="n">' + streak + '日</div><div class="t">連続達成中</div></div>' +
+              '<div class="stat"><div class="n">' + monthN + '日</div><div class="t">今月の達成</div></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="habit-actions">' +
+            '<button type="button" data-edit="' + esc(h.id) + '">編集</button>' +
+            '<button type="button" class="del" data-del="' + esc(h.id) + '">削除</button>' +
+          '</div>' +
+        '</div>';
+      }).join("");
+    }
+
+    /* ワンタップ追加（登録済みの名前は押せない） */
+    var names = {};
+    state.habits.forEach(function(h){ names[h.name] = true; });
+    els.presets.innerHTML = PRESETS.map(function(p, i){
+      var exists = !!names[p.name];
+      return '<button type="button" data-preset="' + i + '"' + (exists ? " disabled" : "") + '>＋ ' + esc(p.name) + (exists ? "（登録済み）" : "") + '</button>';
+    }).join("");
+
+    els.exampleRow.style.display = state.habits.some(function(h){ return h.example; }) ? "" : "none";
+
+    renderTable(tk);
+  }
+
+  function renderTable(tk){
+    els.tabWeek.className = viewMode === "week" ? "on" : "";
+    els.tabMonth.className = viewMode === "month" ? "on" : "";
+
+    if (state.habits.length === 0) {
+      els.tableRange.textContent = "";
+      els.recordTable.innerHTML = '<div class="empty">習慣を登録すると、ここに記録表が出ます。</div>';
+      return;
+    }
+
+    if (viewMode === "week") {
+      var end = fromKey(selectedKey);
+      var days = [];
+      for (var i = 6; i >= 0; i--) days.push(toKey(addDays(end, -i)));
+      els.tableRange.textContent = "（" + labelOf(days[0]) + " 〜 " + labelOf(days[6]) + "）";
+      var head = '<tr><th>習慣</th>' + days.map(function(k){
+        var d = fromKey(k);
+        return '<th' + (k === tk ? ' class="today-col"' : "") + '>' + (d.getMonth()+1) + "/" + d.getDate() + "<br>(" + WEEKDAYS[d.getDay()] + ")</th>";
+      }).join("") + "</tr>";
+      var rows = state.habits.map(function(h){
+        return '<tr><td class="name">' + esc(h.name) + "</td>" + days.map(function(k){
+          var c = isChecked(h.id, k);
+          return '<td><button type="button" class="cell-btn' + (c ? " done" : "") + '" data-cell="' + esc(h.id) + "|" + k + '"' +
+            (k > tk ? " disabled" : "") + ' aria-label="' + esc(h.name) + " " + labelOf(k) + (c ? " 達成済み" : "") + '">' + (c ? "○" : "・") + "</button></td>";
+        }).join("") + "</tr>";
+      }).join("");
+      els.recordTable.innerHTML = '<table class="week"><thead>' + head + "</thead><tbody>" + rows + "</tbody></table>";
+    } else {
+      var sel = fromKey(selectedKey);
+      var y = sel.getFullYear(), m = sel.getMonth();
+      var lastDay = new Date(y, m+1, 0).getDate();
+      els.tableRange.textContent = "（" + y + "年" + (m+1) + "月）";
+      els.recordTable.innerHTML = state.habits.map(function(h){
+        var chips = "";
+        for (var d = 1; d <= lastDay; d++) {
+          var k = y + "-" + pad(m+1) + "-" + pad(d);
+          var c = isChecked(h.id, k);
+          chips += '<button type="button" class="day-chip' + (c ? " done" : "") + (k === tk ? " today-chip" : "") +
+            '" data-cell="' + esc(h.id) + "|" + k + '"' + (k > tk ? " disabled" : "") +
+            ' aria-label="' + esc(h.name) + " " + labelOf(k) + (c ? " 達成済み" : "") + '">' + d + (c ? "<br>○" : "") + "</button>";
+        }
+        return '<div class="month-habit"><div class="mh-head"><span>' + esc(h.name) +
+          '</span><span class="cnt">' + monthCountOf(h.id, y, m) + "日 達成</span></div>" +
+          '<div class="day-chips">' + chips + "</div></div>";
+      }).join("");
+    }
+  }
+
+  /* ---------- 操作 ---------- */
+  $("prevDay").addEventListener("click", function(){
+    selectedKey = toKey(addDays(fromKey(selectedKey), -1)); render();
+  });
+  $("nextDay").addEventListener("click", function(){
+    selectedKey = toKey(addDays(fromKey(selectedKey), 1)); render();
+  });
+  $("goToday").addEventListener("click", function(){
+    selectedKey = todayKey(); render();
+  });
+  els.dateInput.addEventListener("change", function(){
+    if (/^\d{4}-\d{2}-\d{2}$/.test(els.dateInput.value)) {
+      selectedKey = els.dateInput.value; render();
+    }
+  });
+  els.tabWeek.addEventListener("click", function(){ viewMode = "week"; render(); });
+  els.tabMonth.addEventListener("click", function(){ viewMode = "month"; render(); });
+
+  document.addEventListener("click", function(e){
+    var t = e.target.closest ? e.target.closest("[data-check],[data-edit],[data-del],[data-preset],[data-cell]") : null;
+    if (!t) return;
+    if (t.hasAttribute("data-check")) {
+      toggleCheck(t.getAttribute("data-check"), selectedKey);
+    } else if (t.hasAttribute("data-cell")) {
+      var parts = t.getAttribute("data-cell").split("|");
+      toggleCheck(parts[0], parts[1]);
+    } else if (t.hasAttribute("data-edit")) {
+      startEdit(t.getAttribute("data-edit"));
+    } else if (t.hasAttribute("data-del")) {
+      deleteHabit(t.getAttribute("data-del"));
+    } else if (t.hasAttribute("data-preset")) {
+      var p = PRESETS[Number(t.getAttribute("data-preset"))];
+      addHabit(p.name, p.memo, false);
+      showMsg(els.formMsg, "「" + p.name + "」を追加しました。");
+    }
+  });
+
+  function addHabit(name, memo, example){
+    var id = "h" + Date.now() + Math.random().toString(36).slice(2,8);
+    state.habits.push({id:id, name:name, memo:memo || "", example:!!example});
+    state.checks[id] = [];
+    save(); render();
+  }
+
+  function startEdit(id){
+    var h = null;
+    state.habits.forEach(function(x){ if (x.id === id) h = x; });
+    if (!h) return;
+    editingId = id;
+    els.habitName.value = h.name;
+    els.habitMemo.value = h.memo;
+    els.formTitle.textContent = "習慣を編集する";
+    els.saveHabit.textContent = "変更を保存する";
+    els.cancelEdit.style.display = "";
+    els.habitName.focus();
+    els.habitName.scrollIntoView({behavior:"smooth", block:"center"});
+  }
+  function endEdit(){
+    editingId = null;
+    els.habitName.value = "";
+    els.habitMemo.value = "";
+    els.formTitle.textContent = "習慣を追加する";
+    els.saveHabit.textContent = "追加する";
+    els.cancelEdit.style.display = "none";
+  }
+  els.cancelEdit.addEventListener("click", endEdit);
+
+  els.saveHabit.addEventListener("click", function(){
+    var name = els.habitName.value.trim();
+    var memo = els.habitMemo.value.trim();
+    if (!name) {
+      showMsg(els.formMsg, "習慣の名前を入れてください。", true);
+      els.habitName.focus();
+      return;
+    }
+    var dup = state.habits.some(function(h){ return h.name === name && h.id !== editingId; });
+    if (dup) {
+      showMsg(els.formMsg, "「" + name + "」はすでに登録されています。", true);
+      return;
+    }
+    if (editingId) {
+      state.habits.forEach(function(h){
+        if (h.id === editingId) { h.name = name; h.memo = memo; h.example = false; }
+      });
+      save(); endEdit(); render();
+      showMsg(els.formMsg, "「" + name + "」を変更しました。");
+    } else {
+      addHabit(name, memo, false);
+      els.habitName.value = ""; els.habitMemo.value = "";
+      showMsg(els.formMsg, "「" + name + "」を追加しました。今日からスタンプを押しましょう。");
+    }
+  });
+  els.habitName.addEventListener("keydown", function(e){
+    if (e.key === "Enter") els.saveHabit.click();
+  });
+
+  function deleteHabit(id){
+    var h = null;
+    state.habits.forEach(function(x){ if (x.id === id) h = x; });
+    if (!h) return;
+    askConfirm("「" + h.name + "」を削除しますか？\nこれまでの記録も一緒に消えます。", "削除する", function(){
+      state.habits = state.habits.filter(function(x){ return x.id !== id; });
+      delete state.checks[id];
+      if (editingId === id) endEdit();
+      save(); render();
+      showMsg(els.formMsg, "「" + h.name + "」を削除しました。");
+    });
+  }
+  els.deleteExamples.addEventListener("click", function(){
+    askConfirm("例の習慣をすべて削除しますか？\n例の習慣の記録も一緒に消えます。", "すべて削除する", function(){
+      var removed = {};
+      state.habits.forEach(function(h){ if (h.example) removed[h.id] = true; });
+      state.habits = state.habits.filter(function(h){ return !h.example; });
+      Object.keys(removed).forEach(function(id){ delete state.checks[id]; });
+      if (editingId && removed[editingId]) endEdit();
+      save(); render();
+      showMsg(els.formMsg, "例の習慣を削除しました。自分の習慣を追加しましょう。");
+    });
+  });
+
+  /* ---------- CSV・JSON ---------- */
+  function download(filename, text, type){
+    var blob = new Blob([text], {type: type});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  }
+  function csvCell(s){
+    s = String(s == null ? "" : s);
+    if (/[",\r\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+  $("csvBtn").addEventListener("click", function(){
+    var rows = [["日付","曜日","習慣","目標・メモ","達成"]];
+    var entries = [];
+    state.habits.forEach(function(h){
+      (state.checks[h.id] || []).forEach(function(k){
+        entries.push({key:k, name:h.name, memo:h.memo});
+      });
+    });
+    entries.sort(function(a,b){ return a.key < b.key ? -1 : a.key > b.key ? 1 : 0; });
+    entries.forEach(function(en){
+      var d = fromKey(en.key);
+      rows.push([en.key, WEEKDAYS[d.getDay()], en.name, en.memo, "○"]);
+    });
+    var csv = "﻿" + rows.map(function(r){ return r.map(csvCell).join(","); }).join("\r\n") + "\r\n";
+    download("habit-check-" + todayKey() + ".csv", csv, "text/csv;charset=utf-8");
+    showMsg(els.backupMsg, entries.length > 0
+      ? "CSVを書き出しました（達成記録 " + entries.length + "件）。"
+      : "CSVを書き出しました（達成記録はまだありません）。");
+  });
+  $("jsonBtn").addEventListener("click", function(){
+    var data = {
+      app: "day10-habit-check",
+      exportedAt: new Date().toISOString(),
+      habits: state.habits,
+      checks: state.checks
+    };
+    download("habit-check-backup-" + todayKey() + ".json", JSON.stringify(data, null, 2), "application/json");
+    showMsg(els.backupMsg, "JSONバックアップを書き出しました。大切に保管してください。");
+  });
+
+  var importFile = $("importFile");
+  $("importBtn").addEventListener("click", function(){ importFile.click(); });
+  importFile.addEventListener("change", function(){
+    var file = importFile.files && importFile.files[0];
+    importFile.value = "";
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      var parsed = null;
+      try { parsed = normalize(JSON.parse(String(reader.result))); } catch(e) {}
+      if (!parsed) {
+        showMsg(els.backupMsg, "このファイルは読み込めませんでした。JSONバックアップのファイルを選んでください。", true);
+        return;
+      }
+      askConfirm("今の習慣と記録を、読み込んだ内容に置き換えますか？\n今の記録は消えます。心配なときは先にJSONバックアップを書き出してください。", "置き換える", function(){
+        state = parsed;
+        endEdit();
+        selectedKey = todayKey();
+        save(); render();
+        showMsg(els.backupMsg, "JSONを読み込みました（習慣 " + state.habits.length + "件）。");
+      });
+    };
+    reader.onerror = function(){
+      showMsg(els.backupMsg, "ファイルを読めませんでした。もう一度お試しください。", true);
+    };
+    reader.readAsText(file);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

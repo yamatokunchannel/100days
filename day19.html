@@ -1,0 +1,783 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Day 19 お買い物価格比較</title>
+<script>
+  // 同意確認：Web版（http/https）のみ。ファイルとして保存した場合は確認なしで開きます。
+  (function () {
+    if (location.protocol === "http:" || location.protocol === "https:") {
+      var agreed = null;
+      try { agreed = localStorage.getItem("100days-consent"); } catch (e) {}
+      if (agreed !== "yes") {
+        location.replace("notice.html?from=day19.html");
+      }
+    }
+  })();
+</script>
+<style>
+  :root{
+    --bg:#fdf6ee; --card:#ffffff; --ink:#33241a; --sub:#7a6555;
+    --line:#ecdcc8; --main:#c2410c; --main-dark:#9a3412; --main-soft:#fdeadd;
+    --best:#2e7d32; --best-dark:#1b5e20; --best-soft:#e6f2e4;
+    --amber:#b45309; --amber-soft:#fef3c7;
+    --red:#c62828; --btn:#ffffff; --input:#ffffff; --shadow:0 2px 10px rgba(80,50,20,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#1d1712; --card:#2a211a; --ink:#f5ece3; --sub:#c4ab95;
+      --line:#453629; --main:#fb923c; --main-dark:#fdba74; --main-soft:#3d2a1c;
+      --best:#66bb6a; --best-dark:#a5d6a7; --best-soft:#26382a;
+      --amber:#fbbf24; --amber-soft:#3a2d1c;
+      --red:#ef5350; --btn:#332920; --input:#241b14; --shadow:0 2px 10px rgba(0,0,0,.4);
+    }
+  }
+  *{box-sizing:border-box}
+  html{font-size:18px}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic",Meiryo,sans-serif;
+    line-height:1.6;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .wrap{max-width:900px;margin:0 auto;padding:16px 14px 48px}
+  button{font:inherit;cursor:pointer}
+  button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+
+  .notice-btn{
+    display:block;text-align:center;background:var(--red);color:#fff;text-decoration:none;
+    font-weight:700;font-size:1.05rem;padding:14px 10px;border-radius:12px;margin-bottom:18px;
+    box-shadow:var(--shadow);
+  }
+  header{text-align:center;margin:6px 0 18px}
+  header .day{color:var(--main);font-weight:700;letter-spacing:.08em;font-size:.95rem}
+  h1{margin:2px 0 4px;font-size:2rem;line-height:1.25}
+  header p{margin:0;color:var(--sub);font-size:1rem}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);margin-bottom:18px}
+  .card h2{margin:0 0 12px;font-size:1.3rem}
+  .card h2 .small{font-size:.9rem;color:var(--sub);font-weight:400}
+
+  /* まとめ数字 */
+  .stats{display:flex;gap:10px;flex-wrap:wrap}
+  .stat{flex:1 1 100px;text-align:center;background:var(--main-soft);border-radius:14px;padding:12px 6px}
+  .stat .num{font-size:1.9rem;font-weight:800;color:var(--main-dark);line-height:1.2}
+  .stat .lbl{font-size:.9rem;color:var(--sub);font-weight:700}
+
+  /* 入力フォーム */
+  .field{margin-bottom:14px}
+  .field label{display:block;font-weight:700;margin-bottom:6px;font-size:1.05rem}
+  .field label .req{color:var(--red);font-size:.85rem;margin-left:6px}
+  .field input{
+    width:100%;font:inherit;font-size:1.15rem;padding:12px 14px;min-height:56px;
+    border:2px solid var(--line);border-radius:12px;background:var(--input);color:var(--ink);
+  }
+  .field input:focus{border-color:var(--main)}
+  .row2{display:flex;gap:12px;flex-wrap:wrap}
+  .row2 .field{flex:1 1 200px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .chip{
+    min-height:44px;padding:6px 16px;border-radius:999px;border:2px solid var(--main);
+    background:var(--btn);color:var(--main-dark);font-weight:700;font-size:.95rem;
+  }
+  .chip:active{background:var(--main-soft)}
+  .chips-lbl{font-size:.9rem;color:var(--sub);margin-top:8px}
+  .form-msg{display:none;border-radius:12px;padding:12px 14px;font-weight:700;margin-bottom:14px}
+  .form-msg.err{display:block;background:var(--amber-soft);color:var(--amber)}
+  .form-msg.ok{display:block;background:var(--best-soft);color:var(--best-dark)}
+  .big-btn{
+    display:block;width:100%;min-height:64px;border:none;border-radius:14px;
+    background:var(--main);color:#fff;font-size:1.25rem;font-weight:800;padding:14px;
+  }
+  @media (prefers-color-scheme: dark){ .big-btn{color:#2a1503} }
+  .sub-btn{
+    display:block;width:100%;min-height:56px;border-radius:14px;margin-top:10px;
+    border:2px solid var(--line);background:var(--btn);color:var(--ink);font-weight:700;font-size:1.05rem;padding:12px;
+  }
+  .editing-note{display:none;background:var(--amber-soft);color:var(--amber);border-radius:12px;padding:10px 14px;font-weight:700;margin-bottom:14px}
+  .editing-note.on{display:block}
+
+  /* 検索・表示切替 */
+  .search-row{display:flex;gap:10px;flex-wrap:wrap}
+  .search-row input{
+    flex:1 1 220px;font:inherit;font-size:1.15rem;padding:12px 14px;min-height:56px;
+    border:2px solid var(--line);border-radius:12px;background:var(--input);color:var(--ink);
+  }
+  .search-row button{
+    min-height:56px;padding:10px 20px;border-radius:12px;border:2px solid var(--line);
+    background:var(--btn);color:var(--ink);font-weight:700;
+  }
+  .seg{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .seg button{
+    flex:1 1 140px;min-height:56px;border-radius:12px;border:2px solid var(--main);
+    background:var(--btn);color:var(--main-dark);font-weight:800;font-size:1.05rem;padding:10px 6px;
+  }
+  .seg button.on{background:var(--main);color:#fff}
+  @media (prefers-color-scheme: dark){ .seg button.on{color:#2a1503} }
+
+  /* 商品グループ */
+  .group{border:2px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px;background:var(--card)}
+  .group-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+  .group-head .pname{font-size:1.45rem;font-weight:800}
+  .group-head .count{color:var(--sub);font-size:.95rem;font-weight:700}
+  .best-box{
+    background:var(--best-soft);border-radius:14px;padding:12px 16px;margin-bottom:12px;
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  }
+  .best-box .best-lbl{
+    background:var(--best);color:#fff;font-weight:800;border-radius:999px;
+    padding:2px 16px;font-size:1rem;white-space:nowrap;
+  }
+  @media (prefers-color-scheme: dark){ .best-box .best-lbl{color:#10240f} }
+  .best-box .best-price{font-size:2.1rem;font-weight:800;color:var(--best-dark);line-height:1.15}
+  .best-box .best-where{font-size:1.1rem;font-weight:700}
+  .best-box .best-where .sub2{display:block;font-size:.9rem;color:var(--sub);font-weight:400}
+
+  .rec{
+    display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+    border-top:1px solid var(--line);padding:12px 2px;
+  }
+  .rec:first-of-type{border-top:none}
+  .rec .info{flex:1 1 200px;min-width:180px}
+  .rec .store{font-size:1.15rem;font-weight:700}
+  .rec .meta{color:var(--sub);font-size:.95rem}
+  .rec .price{font-size:1.6rem;font-weight:800;white-space:nowrap;text-align:right}
+  .rec .price .diff{display:block;font-size:.85rem;color:var(--amber);font-weight:700}
+  .rec .price .diff.zero{color:var(--best-dark)}
+  .rec.is-best .price{color:var(--best-dark)}
+  .badge-ex{
+    display:inline-block;background:var(--amber-soft);color:var(--amber);font-weight:800;
+    border-radius:999px;padding:0 12px;font-size:.85rem;margin-left:8px;vertical-align:middle;
+  }
+  .badge-best{
+    display:inline-block;background:var(--best);color:#fff;font-weight:800;
+    border-radius:999px;padding:0 12px;font-size:.85rem;margin-left:8px;vertical-align:middle;
+  }
+  @media (prefers-color-scheme: dark){ .badge-best{color:#10240f} }
+  .rec .ops{display:flex;gap:8px}
+  .rec .ops button{
+    min-height:48px;min-width:72px;padding:8px 14px;border-radius:10px;font-weight:700;
+    border:2px solid var(--line);background:var(--btn);color:var(--ink);
+  }
+  .rec .ops button.del{color:var(--red);border-color:var(--red)}
+
+  .empty{text-align:center;color:var(--sub);padding:28px 10px;font-size:1.05rem}
+  .example-bar{
+    display:none;background:var(--amber-soft);border-radius:14px;padding:14px 16px;margin-bottom:16px;
+    align-items:center;gap:12px;flex-wrap:wrap;
+  }
+  .example-bar.on{display:flex}
+  .example-bar p{margin:0;flex:1 1 240px;font-weight:700;color:var(--amber)}
+  .example-bar button{
+    min-height:52px;padding:10px 20px;border-radius:12px;border:2px solid var(--amber);
+    background:var(--btn);color:var(--amber);font-weight:800;
+  }
+
+  /* バックアップ */
+  .backup-btns{display:flex;gap:10px;flex-wrap:wrap}
+  .backup-btns button,.backup-btns label.file-btn{
+    flex:1 1 200px;min-height:60px;border-radius:14px;border:2px solid var(--main);
+    background:var(--btn);color:var(--main-dark);font-weight:800;font-size:1.05rem;
+    padding:12px 10px;text-align:center;display:flex;align-items:center;justify-content:center;cursor:pointer;
+  }
+  .note{color:var(--sub);font-size:.95rem;margin:12px 0 0}
+  .howto{margin:0;padding-left:1.3em}
+  .howto li{margin-bottom:8px}
+
+  /* 確認ダイアログ */
+  .modal-bg{
+    display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;
+    align-items:center;justify-content:center;padding:18px;
+  }
+  .modal-bg.on{display:flex}
+  .modal{background:var(--card);color:var(--ink);border-radius:18px;padding:24px;max-width:460px;width:100%;box-shadow:var(--shadow)}
+  .modal h3{margin:0 0 10px;font-size:1.35rem}
+  .modal p{margin:0 0 18px;white-space:pre-line}
+  .modal .m-btns{display:flex;gap:10px;flex-wrap:wrap}
+  .modal .m-btns button{flex:1 1 150px;min-height:60px;border-radius:14px;font-weight:800;font-size:1.1rem;padding:12px}
+  .modal .m-yes{background:var(--red);color:#fff;border:none}
+  .modal .m-no{background:var(--btn);color:var(--ink);border:2px solid var(--line)}
+  footer{text-align:center;color:var(--sub);font-size:.9rem;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="notice-btn" href="https://yamatokunchannel.github.io/100days/notice.html?from=day19.html">ご利用前に必ずお読みください</a>
+
+  <header>
+    <div class="day">100日アプリ開発チャレンジ Day 19</div>
+    <h1>お買い物価格比較</h1>
+    <p>商品ごと・お店ごとに価格を記録して、一番安いお店がすぐ分かります。</p>
+  </header>
+
+  <section class="card" aria-label="まとめ">
+    <div class="stats">
+      <div class="stat"><div class="num" id="statProducts">0</div><div class="lbl">商品の種類</div></div>
+      <div class="stat"><div class="num" id="statRecords">0</div><div class="lbl">価格の記録</div></div>
+      <div class="stat"><div class="num" id="statStores">0</div><div class="lbl">お店の数</div></div>
+    </div>
+  </section>
+
+  <section class="card" aria-label="価格を記録する">
+    <h2 id="formTitle">価格を記録する</h2>
+    <div class="editing-note" id="editingNote">編集中です。直したら「変更を保存する」を押してください。</div>
+    <div class="form-msg" id="formMsg" role="status"></div>
+
+    <div class="field">
+      <label for="inProduct">商品名<span class="req">必須</span></label>
+      <input id="inProduct" type="text" placeholder="例：牛乳、卵、トイレットペーパー" autocomplete="off">
+      <div class="chips-lbl" id="productChipsLbl" hidden>登録済みの商品（タップで入力）</div>
+      <div class="chips" id="productChips"></div>
+    </div>
+
+    <div class="field">
+      <label for="inStore">お店の名前<span class="req">必須</span></label>
+      <input id="inStore" type="text" placeholder="例：○○スーパー、△△ドラッグ" autocomplete="off">
+      <div class="chips-lbl" id="storeChipsLbl" hidden>登録済みのお店（タップで入力）</div>
+      <div class="chips" id="storeChips"></div>
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label for="inPrice">価格（円）<span class="req">必須</span></label>
+        <input id="inPrice" type="number" inputmode="numeric" min="0" step="1" placeholder="例：198">
+      </div>
+      <div class="field">
+        <label for="inDate">日付</label>
+        <input id="inDate" type="date">
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="inAmount">内容量メモ</label>
+      <input id="inAmount" type="text" placeholder="例：1L、10個入り、12ロール、500g" autocomplete="off">
+    </div>
+
+    <button class="big-btn" id="saveBtn" type="button">この価格を記録する</button>
+    <button class="sub-btn" id="cancelEditBtn" type="button" hidden>編集をやめる</button>
+  </section>
+
+  <section class="card" aria-label="価格の一覧">
+    <h2>価格の一覧 <span class="small" id="listCount"></span></h2>
+
+    <div class="example-bar" id="exampleBar">
+      <p>「例」と付いた記録は、使い方を見るための見本です。</p>
+      <button type="button" id="deleteExamplesBtn">例をまとめて消す</button>
+    </div>
+
+    <div class="search-row">
+      <input id="searchInput" type="search" placeholder="商品名・お店の名前で検索" aria-label="商品名・お店の名前で検索">
+      <button type="button" id="clearSearchBtn">検索を消す</button>
+    </div>
+
+    <div class="seg" role="group" aria-label="表示の切り替え">
+      <button type="button" id="segGroup" class="on">商品ごと</button>
+      <button type="button" id="segCheap">安い順</button>
+      <button type="button" id="segNew">新しい順</button>
+    </div>
+
+    <div id="listArea" style="margin-top:18px"></div>
+  </section>
+
+  <section class="card" aria-label="保存とバックアップ">
+    <h2>保存とバックアップ</h2>
+    <div class="backup-btns">
+      <button type="button" id="csvBtn">CSVを書き出す</button>
+      <button type="button" id="jsonBtn">JSONバックアップを書き出す</button>
+      <label class="file-btn" for="jsonFile">JSONバックアップを読み込む</label>
+      <input id="jsonFile" type="file" accept=".json,application/json" hidden>
+    </div>
+    <p class="note">記録はこの端末の中に自動で保存され、閉じて開き直しても残ります。機種変更のときは、JSONバックアップを書き出して新しい端末で読み込んでください。読み込むと、今の記録はバックアップの内容に置き換わります。</p>
+  </section>
+
+  <section class="card" aria-label="使い方">
+    <h2>使い方</h2>
+    <ol class="howto">
+      <li>お店で見た価格を、商品名・お店の名前・価格で記録します。内容量（1L、10個入りなど）も書いておくと比べやすくなります。</li>
+      <li>同じ商品を別のお店でも記録すると、商品ごとに一番安いお店が大きく表示されます。</li>
+      <li>「安い順」を押すと、すべての記録が価格の安い順に並びます。</li>
+      <li>間違えたら「直す」、いらなくなったら「消す」を押してください。</li>
+    </ol>
+  </section>
+
+  <footer>Day 19 お買い物価格比較｜100日アプリ開発チャレンジ</footer>
+</div>
+
+<div class="modal-bg" id="modalBg" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <h3 id="modalTitle">確認</h3>
+    <p id="modalText"></p>
+    <div class="m-btns">
+      <button type="button" class="m-no" id="modalNo">やめる</button>
+      <button type="button" class="m-yes" id="modalYes">はい</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var STORAGE_KEY = "day19-price-compare-v1";
+
+  var records = [];       // {id, product, store, price, amount, date, example}
+  var editingId = null;
+  var viewMode = "group"; // group | cheap | new
+  var searchText = "";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var inProduct = $("inProduct"), inStore = $("inStore"), inPrice = $("inPrice"),
+      inDate = $("inDate"), inAmount = $("inAmount"),
+      formMsg = $("formMsg"), saveBtn = $("saveBtn"), cancelEditBtn = $("cancelEditBtn"),
+      editingNote = $("editingNote"), formTitle = $("formTitle"),
+      listArea = $("listArea"), searchInput = $("searchInput");
+
+  function todayStr(offsetDays) {
+    var d = new Date();
+    d.setDate(d.getDate() + (offsetDays || 0));
+    var m = ("0" + (d.getMonth() + 1)).slice(-2);
+    var day = ("0" + d.getDate()).slice(-2);
+    return d.getFullYear() + "-" + m + "-" + day;
+  }
+  function yen(n) { return Number(n).toLocaleString("ja-JP") + "円"; }
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function fmtDate(s) {
+    if (!s) return "";
+    var p = s.split("-");
+    if (p.length !== 3) return s;
+    return Number(p[0]) + "年" + Number(p[1]) + "月" + Number(p[2]) + "日";
+  }
+  function newId() {
+    return "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+
+  /* ---------- 保存・読み込み ---------- */
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ records: records }));
+    } catch (e) {}
+  }
+  function load() {
+    var raw = null;
+    try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) {}
+    if (raw) {
+      try {
+        var data = JSON.parse(raw);
+        if (data && Array.isArray(data.records)) {
+          records = data.records.filter(isValidRecord);
+          return;
+        }
+      } catch (e) {}
+    }
+    // 初回だけ例を入れる
+    records = [
+      { id: newId(), product: "牛乳", store: "例）あおぞらスーパー", price: 198, amount: "1L", date: todayStr(-2), example: true },
+      { id: newId(), product: "牛乳", store: "例）ひまわりマート", price: 178, amount: "1L", date: todayStr(-1), example: true },
+      { id: newId(), product: "牛乳", store: "例）さくらドラッグ", price: 210, amount: "1L", date: todayStr(0), example: true },
+      { id: newId(), product: "卵", store: "例）あおぞらスーパー", price: 248, amount: "10個入り", date: todayStr(-2), example: true },
+      { id: newId(), product: "卵", store: "例）ひまわりマート", price: 268, amount: "10個入り", date: todayStr(0), example: true },
+      { id: newId(), product: "トイレットペーパー", store: "例）さくらドラッグ", price: 398, amount: "12ロール", date: todayStr(-3), example: true },
+      { id: newId(), product: "トイレットペーパー", store: "例）あおぞらスーパー", price: 448, amount: "12ロール", date: todayStr(-1), example: true }
+    ];
+    save();
+  }
+  function isValidRecord(r) {
+    return r && typeof r.product === "string" && r.product.trim() !== "" &&
+           typeof r.store === "string" && r.store.trim() !== "" &&
+           isFinite(Number(r.price)) && Number(r.price) >= 0;
+  }
+  function normalizeRecord(r) {
+    return {
+      id: typeof r.id === "string" && r.id ? r.id : newId(),
+      product: String(r.product).trim(),
+      store: String(r.store).trim(),
+      price: Math.round(Number(r.price)),
+      amount: typeof r.amount === "string" ? r.amount.trim() : "",
+      date: typeof r.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? r.date : todayStr(0),
+      example: r.example === true
+    };
+  }
+
+  /* ---------- 確認ダイアログ ---------- */
+  var modalBg = $("modalBg"), modalTitle = $("modalTitle"), modalText = $("modalText"),
+      modalYes = $("modalYes"), modalNo = $("modalNo");
+  var modalCallback = null;
+  function askConfirm(title, text, yesLabel, cb) {
+    modalTitle.textContent = title;
+    modalText.textContent = text;
+    modalYes.textContent = yesLabel || "はい";
+    modalCallback = cb;
+    modalBg.classList.add("on");
+    modalNo.focus();
+  }
+  function closeModal() {
+    modalBg.classList.remove("on");
+    modalCallback = null;
+  }
+  modalNo.addEventListener("click", closeModal);
+  modalBg.addEventListener("click", function (e) { if (e.target === modalBg) closeModal(); });
+  modalYes.addEventListener("click", function () {
+    var cb = modalCallback;
+    closeModal();
+    if (cb) cb();
+  });
+
+  /* ---------- メッセージ ---------- */
+  var msgTimer = null;
+  function showMsg(text, ok) {
+    formMsg.textContent = text;
+    formMsg.className = "form-msg " + (ok ? "ok" : "err");
+    if (msgTimer) clearTimeout(msgTimer);
+    if (ok) msgTimer = setTimeout(function () { formMsg.className = "form-msg"; }, 4000);
+  }
+
+  /* ---------- 入力 ---------- */
+  function resetForm(keepProductStore) {
+    if (!keepProductStore) { inProduct.value = ""; inStore.value = ""; }
+    inPrice.value = "";
+    inAmount.value = "";
+    inDate.value = todayStr(0);
+    editingId = null;
+    editingNote.classList.remove("on");
+    cancelEditBtn.hidden = true;
+    saveBtn.textContent = "この価格を記録する";
+    formTitle.textContent = "価格を記録する";
+  }
+  saveBtn.addEventListener("click", function () {
+    var product = inProduct.value.trim();
+    var store = inStore.value.trim();
+    var priceRaw = inPrice.value.trim();
+    var price = Number(priceRaw);
+    if (!product) { showMsg("商品名を入れてください。", false); inProduct.focus(); return; }
+    if (!store) { showMsg("お店の名前を入れてください。", false); inStore.focus(); return; }
+    if (priceRaw === "" || !isFinite(price) || price < 0) {
+      showMsg("価格を数字で入れてください（例：198）。", false); inPrice.focus(); return;
+    }
+    var rec = {
+      id: editingId || newId(),
+      product: product,
+      store: store,
+      price: Math.round(price),
+      amount: inAmount.value.trim(),
+      date: /^\d{4}-\d{2}-\d{2}$/.test(inDate.value) ? inDate.value : todayStr(0),
+      example: false
+    };
+    if (editingId) {
+      var idx = records.findIndex(function (r) { return r.id === editingId; });
+      if (idx >= 0) {
+        rec.example = records[idx].example === true;
+        records[idx] = rec;
+      } else {
+        records.push(rec);
+      }
+      showMsg("「" + product + "」の価格を直しました。", true);
+      resetForm(false);
+    } else {
+      records.push(rec);
+      showMsg("「" + product + "」" + yen(rec.price) + "（" + store + "）を記録しました。", true);
+      resetForm(true); // 同じ商品・お店で続けて入れやすくする
+      inPrice.focus();
+    }
+    save();
+    render();
+  });
+  cancelEditBtn.addEventListener("click", function () {
+    resetForm(false);
+    showMsg("編集をやめました。", true);
+  });
+
+  function startEdit(id) {
+    var r = records.find(function (x) { return x.id === id; });
+    if (!r) return;
+    editingId = id;
+    inProduct.value = r.product;
+    inStore.value = r.store;
+    inPrice.value = r.price;
+    inAmount.value = r.amount || "";
+    inDate.value = r.date || todayStr(0);
+    editingNote.classList.add("on");
+    cancelEditBtn.hidden = false;
+    saveBtn.textContent = "変更を保存する";
+    formTitle.textContent = "価格を直す";
+    formMsg.className = "form-msg";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    inPrice.focus();
+  }
+  function askDelete(id) {
+    var r = records.find(function (x) { return x.id === id; });
+    if (!r) return;
+    askConfirm("この記録を消しますか？",
+      "「" + r.product + "」" + yen(r.price) + "（" + r.store + "）の記録を消します。\n消した記録は戻せません。",
+      "消す",
+      function () {
+        records = records.filter(function (x) { return x.id !== id; });
+        if (editingId === id) resetForm(false);
+        save();
+        render();
+        showMsg("記録を消しました。", true);
+      });
+  }
+  $("deleteExamplesBtn").addEventListener("click", function () {
+    var n = records.filter(function (r) { return r.example; }).length;
+    askConfirm("例をまとめて消しますか？",
+      "「例」と付いた見本の記録 " + n + "件を消します。\nご自分で記録した価格は消えません。",
+      "例を消す",
+      function () {
+        records = records.filter(function (r) { return !r.example; });
+        save();
+        render();
+        showMsg("例を消しました。", true);
+      });
+  });
+
+  /* ---------- 検索・表示切替 ---------- */
+  searchInput.addEventListener("input", function () {
+    searchText = searchInput.value.trim();
+    renderList();
+  });
+  $("clearSearchBtn").addEventListener("click", function () {
+    searchInput.value = "";
+    searchText = "";
+    renderList();
+    searchInput.focus();
+  });
+  function setMode(mode) {
+    viewMode = mode;
+    $("segGroup").classList.toggle("on", mode === "group");
+    $("segCheap").classList.toggle("on", mode === "cheap");
+    $("segNew").classList.toggle("on", mode === "new");
+    renderList();
+  }
+  $("segGroup").addEventListener("click", function () { setMode("group"); });
+  $("segCheap").addEventListener("click", function () { setMode("cheap"); });
+  $("segNew").addEventListener("click", function () { setMode("new"); });
+
+  /* ---------- 表示 ---------- */
+  function filtered() {
+    if (!searchText) return records.slice();
+    var q = searchText.toLowerCase();
+    return records.filter(function (r) {
+      return r.product.toLowerCase().indexOf(q) >= 0 ||
+             r.store.toLowerCase().indexOf(q) >= 0 ||
+             (r.amount || "").toLowerCase().indexOf(q) >= 0;
+    });
+  }
+  function recordRow(r, bestPrice, showProduct) {
+    var isBest = bestPrice != null && r.price === bestPrice;
+    var diff = bestPrice == null ? null : r.price - bestPrice;
+    var meta = [];
+    if (showProduct) meta.push(r.product + (r.amount ? "（" + r.amount + "）" : ""));
+    else if (r.amount) meta.push(r.amount);
+    if (r.date) meta.push(fmtDate(r.date));
+    var diffHtml = "";
+    if (diff != null) {
+      diffHtml = diff === 0
+        ? '<span class="diff zero">一番安い</span>'
+        : '<span class="diff">最安より +' + yen(diff) + "</span>";
+    }
+    return '<div class="rec' + (isBest ? " is-best" : "") + '">' +
+      '<div class="info"><span class="store">' + esc(r.store) + "</span>" +
+        (r.example ? '<span class="badge-ex">例</span>' : "") +
+        (isBest ? '<span class="badge-best">最安</span>' : "") +
+        '<div class="meta">' + esc(meta.join("　")) + "</div></div>" +
+      '<div class="price">' + yen(r.price) + diffHtml + "</div>" +
+      '<div class="ops">' +
+        '<button type="button" data-edit="' + esc(r.id) + '">直す</button>' +
+        '<button type="button" class="del" data-del="' + esc(r.id) + '">消す</button>' +
+      "</div></div>";
+  }
+  function renderList() {
+    var list = filtered();
+    $("listCount").textContent = records.length
+      ? "（" + list.length + "件を表示中／全部で" + records.length + "件）"
+      : "";
+    $("exampleBar").classList.toggle("on", records.some(function (r) { return r.example; }));
+
+    if (!records.length) {
+      listArea.innerHTML = '<div class="empty">まだ記録がありません。<br>上の欄に、商品名・お店の名前・価格を入れて記録してみましょう。</div>';
+      return;
+    }
+    if (!list.length) {
+      listArea.innerHTML = '<div class="empty">「' + esc(searchText) + '」に合う記録が見つかりませんでした。<br>検索の言葉を変えてみてください。</div>';
+      return;
+    }
+
+    var html = "";
+    if (viewMode === "group") {
+      var groups = {};
+      list.forEach(function (r) {
+        if (!groups[r.product]) groups[r.product] = [];
+        groups[r.product].push(r);
+      });
+      var names = Object.keys(groups).sort(function (a, b) { return a.localeCompare(b, "ja"); });
+      names.forEach(function (name) {
+        var items = groups[name].slice().sort(function (a, b) {
+          return a.price - b.price || String(b.date).localeCompare(String(a.date));
+        });
+        var best = items[0];
+        html += '<div class="group">' +
+          '<div class="group-head"><span class="pname">' + esc(name) + '</span>' +
+          '<span class="count">' + items.length + "件の記録</span></div>" +
+          '<div class="best-box"><span class="best-lbl">最安値</span>' +
+          '<span class="best-price">' + yen(best.price) + "</span>" +
+          '<span class="best-where">' + esc(best.store) +
+            '<span class="sub2">' + esc([best.amount, fmtDate(best.date)].filter(Boolean).join("　")) + "</span></span></div>" +
+          items.map(function (r) { return recordRow(r, best.price, false); }).join("") +
+          "</div>";
+      });
+    } else if (viewMode === "cheap") {
+      var sorted = list.slice().sort(function (a, b) {
+        return a.price - b.price || a.product.localeCompare(b.product, "ja");
+      });
+      // 商品ごとの最安値（差額表示用）
+      var bestByProduct = {};
+      records.forEach(function (r) {
+        if (bestByProduct[r.product] == null || r.price < bestByProduct[r.product]) {
+          bestByProduct[r.product] = r.price;
+        }
+      });
+      html = '<div class="group">' + sorted.map(function (r) {
+        return recordRow(r, bestByProduct[r.product], true);
+      }).join("") + "</div>";
+    } else {
+      var byNew = list.slice().sort(function (a, b) {
+        return String(b.date).localeCompare(String(a.date)) || a.price - b.price;
+      });
+      html = '<div class="group">' + byNew.map(function (r) {
+        return recordRow(r, null, true);
+      }).join("") + "</div>";
+    }
+    listArea.innerHTML = html;
+
+    Array.prototype.forEach.call(listArea.querySelectorAll("[data-edit]"), function (btn) {
+      btn.addEventListener("click", function () { startEdit(btn.getAttribute("data-edit")); });
+    });
+    Array.prototype.forEach.call(listArea.querySelectorAll("[data-del]"), function (btn) {
+      btn.addEventListener("click", function () { askDelete(btn.getAttribute("data-del")); });
+    });
+  }
+
+  function renderChips() {
+    function unique(key) {
+      var seen = {}, out = [];
+      records.forEach(function (r) {
+        if (!seen[r[key]]) { seen[r[key]] = true; out.push(r[key]); }
+      });
+      return out.sort(function (a, b) { return a.localeCompare(b, "ja"); });
+    }
+    function fill(containerId, labelId, values, input) {
+      var box = $(containerId);
+      box.innerHTML = "";
+      $(labelId).hidden = values.length === 0;
+      values.slice(0, 12).forEach(function (v) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip";
+        b.textContent = v;
+        b.addEventListener("click", function () { input.value = v; input.focus(); });
+        box.appendChild(b);
+      });
+    }
+    fill("productChips", "productChipsLbl", unique("product"), inProduct);
+    fill("storeChips", "storeChipsLbl", unique("store"), inStore);
+  }
+
+  function render() {
+    var products = {}, stores = {};
+    records.forEach(function (r) { products[r.product] = true; stores[r.store] = true; });
+    $("statProducts").textContent = Object.keys(products).length;
+    $("statRecords").textContent = records.length;
+    $("statStores").textContent = Object.keys(stores).length;
+    renderChips();
+    renderList();
+  }
+
+  /* ---------- CSV / JSON ---------- */
+  function download(filename, text, type) {
+    var blob = new Blob([text], { type: type });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+  function csvCell(v) {
+    var s = String(v == null ? "" : v);
+    if (/[",\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+  $("csvBtn").addEventListener("click", function () {
+    if (!records.length) { showMsg("書き出す記録がまだありません。", false); return; }
+    var rows = [["商品名", "お店の名前", "価格（円）", "内容量メモ", "日付", "例かどうか"]];
+    records.slice()
+      .sort(function (a, b) {
+        return a.product.localeCompare(b.product, "ja") || a.price - b.price;
+      })
+      .forEach(function (r) {
+        rows.push([r.product, r.store, r.price, r.amount || "", r.date || "", r.example ? "例" : ""]);
+      });
+    var csv = "\ufeff" + rows.map(function (row) { return row.map(csvCell).join(","); }).join("\r\n");
+    download("day19-price-" + todayStr(0).replace(/-/g, "") + ".csv", csv, "text/csv;charset=utf-8");
+    showMsg("CSVを書き出しました。", true);
+  });
+  $("jsonBtn").addEventListener("click", function () {
+    var data = {
+      app: "day19-price-compare",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      records: records
+    };
+    download("day19-price-backup-" + todayStr(0).replace(/-/g, "") + ".json",
+      JSON.stringify(data, null, 2), "application/json");
+    showMsg("JSONバックアップを書き出しました。", true);
+  });
+  $("jsonFile").addEventListener("change", function (e) {
+    var file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var parsed;
+      try { parsed = JSON.parse(String(reader.result)); }
+      catch (err) { showMsg("このファイルは読み込めませんでした。JSONバックアップのファイルを選んでください。", false); return; }
+      var arr = Array.isArray(parsed) ? parsed : parsed && parsed.records;
+      if (!Array.isArray(arr)) {
+        showMsg("このファイルは読み込めませんでした。JSONバックアップのファイルを選んでください。", false);
+        return;
+      }
+      var imported = arr.filter(isValidRecord).map(normalizeRecord);
+      askConfirm("バックアップを読み込みますか？",
+        "今の記録 " + records.length + "件は、バックアップの記録 " + imported.length + "件に置き換わります。\n置き換えた記録は戻せません。",
+        "置き換える",
+        function () {
+          records = imported;
+          resetForm(false);
+          save();
+          render();
+          showMsg("バックアップを読み込みました（" + imported.length + "件）。", true);
+        });
+    };
+    reader.onerror = function () {
+      showMsg("ファイルを読めませんでした。もう一度お試しください。", false);
+    };
+    reader.readAsText(file);
+  });
+
+  /* ---------- 初期表示 ---------- */
+  load();
+  records = records.map(normalizeRecord);
+  inDate.value = todayStr(0);
+  render();
+})();
+</script>
+</body>
+</html>

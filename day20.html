@@ -1,0 +1,918 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Day 20 年間家計レポート</title>
+<script>
+  // 同意確認：公開サイト（GitHub Pages）のWeb版でのみ行います。
+  // ファイルとして保存したもの（file:）や手元の確認用表示では確認しません。
+  if ((location.protocol === "http:" || location.protocol === "https:") &&
+      location.hostname === "yamatokunchannel.github.io") {
+    var agreed = null;
+    try { agreed = localStorage.getItem("100days-consent"); } catch (e) {}
+    if (agreed !== "yes") {
+      location.replace("https://yamatokunchannel.github.io/100days/notice.html?from=day20.html");
+    }
+  }
+</script>
+<style>
+  :root{
+    --bg:#eef3f4; --card:#ffffff; --ink:#1d2b2e; --sub:#54686c;
+    --line:#cfdddf; --teal:#0f766e; --teal-dark:#115e59; --teal-soft:#e0f2f1;
+    --orange:#d95d1e; --orange-soft:#fdeee3; --red:#c62828; --red-soft:#fdecec;
+    --amber:#b45309; --amber-soft:#fef3c7;
+    --btn:#ffffff; --input:#ffffff; --shadow:0 2px 10px rgba(20,50,55,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#141b1c; --card:#1f292b; --ink:#edf4f4; --sub:#a9bcbe;
+      --line:#35474a; --teal:#2dd4bf; --teal-dark:#99f6e4; --teal-soft:#173a37;
+      --orange:#fb923c; --orange-soft:#3d2a1a; --red:#ef5350; --red-soft:#3d2727;
+      --amber:#fbbf24; --amber-soft:#3a3018;
+      --btn:#273335; --input:#182122; --shadow:0 2px 10px rgba(0,0,0,.4);
+    }
+  }
+  *{box-sizing:border-box}
+  html{font-size:18px}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic",Meiryo,sans-serif;
+    line-height:1.6;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .wrap{max-width:920px;margin:0 auto;padding:16px 14px 56px}
+  button{font:inherit;cursor:pointer}
+  button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{
+    outline:3px solid var(--amber);outline-offset:2px;
+  }
+
+  .notice-btn{
+    display:block;text-align:center;background:var(--red);color:#fff;text-decoration:none;
+    font-weight:700;font-size:1.05rem;padding:14px 10px;border-radius:12px;margin-bottom:18px;
+    box-shadow:var(--shadow);
+  }
+  header{text-align:center;margin:6px 0 18px}
+  header .day{color:var(--teal);font-weight:700;letter-spacing:.08em;font-size:.95rem}
+  h1{margin:2px 0 4px;font-size:2rem;line-height:1.25}
+  header p{margin:0;color:var(--sub)}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:18px;box-shadow:var(--shadow);margin-bottom:18px}
+  .card h2{margin:0 0 12px;font-size:1.3rem}
+  .card h2 .small{font-size:.9rem;color:var(--sub);font-weight:400}
+
+  .example-banner{
+    display:none;background:var(--amber-soft);border:2px solid var(--amber);
+    border-radius:14px;padding:14px 16px;margin-bottom:18px;
+  }
+  .example-banner.show{display:block}
+  .example-banner p{margin:0 0 10px;font-weight:700}
+  .example-banner button{
+    min-height:52px;padding:10px 18px;border-radius:12px;border:2px solid var(--amber);
+    background:var(--btn);color:var(--ink);font-weight:700;
+  }
+
+  /* 年の移動 */
+  .year-nav{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap}
+  .year-nav button{
+    flex:0 0 auto;min-height:58px;padding:8px 16px;border-radius:12px;
+    border:2px solid var(--teal);background:var(--btn);color:var(--teal-dark);
+    font-weight:700;font-size:1rem;
+  }
+  .year-nav button.this-year{background:var(--teal);color:#fff;border-color:var(--teal)}
+  @media (prefers-color-scheme: dark){ .year-nav button.this-year{color:#0b2422} }
+  .year-label{flex:1 1 170px;text-align:center;align-self:center;
+    font-size:1.7rem;font-weight:800;min-width:150px}
+  .year-label .months{display:block;font-size:.9rem;font-weight:400;color:var(--sub)}
+
+  /* 年間合計 */
+  .totals{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+  .total-box{border-radius:14px;padding:14px 10px;text-align:center;border:2px solid var(--line)}
+  .total-box .label{font-size:.95rem;font-weight:700;color:var(--sub)}
+  .total-box .amount{font-size:1.55rem;font-weight:800;line-height:1.3;word-break:break-all}
+  .total-box.income{background:var(--teal-soft);border-color:var(--teal)}
+  .total-box.income .amount{color:var(--teal-dark)}
+  .total-box.expense{background:var(--orange-soft);border-color:var(--orange)}
+  .total-box.expense .amount{color:var(--orange)}
+  .total-box.balance{background:var(--card)}
+  .total-box.balance .amount.pos{color:var(--teal-dark)}
+  .total-box.balance .amount.neg{color:var(--red)}
+  .total-note{margin:12px 0 0;text-align:center;color:var(--sub);font-size:.95rem}
+  @media (max-width:620px){
+    .totals{grid-template-columns:1fr}
+    .total-box{display:flex;align-items:center;justify-content:space-between;
+      padding:12px 16px;text-align:left}
+    .total-box .amount{font-size:1.45rem}
+  }
+
+  /* グラフ */
+  .legend{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:8px;font-weight:700}
+  .legend .sw{display:inline-block;width:20px;height:20px;border-radius:5px;
+    vertical-align:-4px;margin-right:6px}
+  .legend .sw.in{background:var(--teal)}
+  .legend .sw.ex{background:var(--orange)}
+  .chart{display:flex;align-items:flex-end;gap:4px;height:220px;
+    border-bottom:3px solid var(--line);padding-top:10px}
+  .chart .col{flex:1;display:flex;flex-direction:column;align-items:center;
+    justify-content:flex-end;height:100%;min-width:0}
+  .chart .bars{display:flex;align-items:flex-end;gap:2px;height:100%;width:100%;
+    justify-content:center}
+  .chart .bar{width:38%;max-width:22px;border-radius:5px 5px 0 0;min-height:0}
+  .chart .bar.in{background:var(--teal)}
+  .chart .bar.ex{background:var(--orange)}
+  .chart-labels{display:flex;gap:4px;margin-top:6px}
+  .chart-labels span{flex:1;text-align:center;font-size:.8rem;color:var(--sub);min-width:0}
+  .chart-note{margin:10px 0 0;color:var(--sub);font-size:.92rem}
+  .insights{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+  .insight{border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+  .insight .label{font-size:.88rem;color:var(--sub);font-weight:700}
+  .insight .value{font-size:1.15rem;font-weight:800;margin-top:2px}
+  @media (max-width:620px){ .insights{grid-template-columns:1fr} }
+
+  /* 一覧表 */
+  table{width:100%;border-collapse:collapse;font-size:1rem}
+  th,td{padding:11px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle}
+  th{background:var(--teal-soft);color:var(--teal-dark);font-size:.95rem}
+  th:first-child,td:first-child{text-align:left}
+  td.memo,th.memo{text-align:left;color:var(--sub);font-size:.92rem}
+  td .month{font-weight:800;font-size:1.1rem;white-space:nowrap}
+  .ex-badge{display:inline-block;background:var(--amber-soft);color:var(--amber);
+    border:1px solid var(--amber);border-radius:999px;padding:0 9px;
+    font-size:.78rem;font-weight:700;margin-left:6px;vertical-align:2px}
+  td.pos{color:var(--teal-dark);font-weight:700}
+  td.neg{color:var(--red);font-weight:700}
+  td.empty{color:var(--sub)}
+  tr.total-row td{font-weight:800;font-size:1.08rem;border-top:3px solid var(--teal);
+    border-bottom:none;background:var(--teal-soft)}
+  .row-btns{white-space:nowrap;text-align:right}
+  .row-btns button{
+    min-height:44px;min-width:56px;padding:6px 12px;border-radius:10px;font-weight:700;
+    border:2px solid var(--teal);background:var(--btn);color:var(--teal-dark);margin-left:6px;
+  }
+  .row-btns button.del{border-color:var(--red);color:var(--red)}
+  .row-btns button.add{background:var(--teal);color:#fff}
+  @media (prefers-color-scheme: dark){ .row-btns button.add{color:#0b2422} }
+
+  @media (max-width:680px){
+    table,thead,tbody,tr,th,td{display:block}
+    thead{display:none}
+    tbody tr{border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:12px}
+    tbody td{border-bottom:none;padding:4px 0;text-align:left;
+      display:flex;justify-content:space-between;align-items:center;gap:12px}
+    tbody td::before{content:attr(data-label);color:var(--sub);font-weight:700;font-size:.9rem}
+    tbody td.month-cell::before{content:""}
+    tbody td.memo{justify-content:flex-start}
+    tbody td.memo::before{content:"メモ："}
+    tr.total-row{background:var(--teal-soft)}
+    .row-btns{text-align:left}
+    .row-btns button{margin:6px 8px 2px 0;min-height:50px;padding:8px 18px}
+  }
+
+  /* 入力フォーム */
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field.full{grid-column:1 / -1}
+  .field label{font-weight:700}
+  .field input,.field select{
+    font:inherit;font-size:1.1rem;padding:12px;border:2px solid var(--line);
+    border-radius:12px;background:var(--input);color:var(--ink);min-height:56px;width:100%;
+  }
+  .ym-row{display:flex;gap:10px}
+  .ym-row .year-in{flex:1.2}
+  .ym-row .month-in{flex:1}
+  .form-btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .big-btn{
+    flex:1 1 200px;min-height:60px;padding:12px 18px;border-radius:14px;
+    border:2px solid var(--teal);background:var(--teal);color:#fff;
+    font-size:1.15rem;font-weight:800;
+  }
+  @media (prefers-color-scheme: dark){ .big-btn{color:#0b2422} }
+  .sub-btn{
+    flex:0 1 auto;min-height:60px;padding:12px 20px;border-radius:14px;
+    border:2px solid var(--line);background:var(--btn);color:var(--ink);font-weight:700;
+  }
+  .editing-note{display:none;background:var(--teal-soft);border-radius:12px;
+    padding:10px 14px;margin-bottom:14px;font-weight:700;color:var(--teal-dark)}
+  .editing-note.show{display:block}
+  .form-error{display:none;background:var(--red-soft);color:var(--red);
+    border-radius:12px;padding:10px 14px;margin-top:14px;font-weight:700}
+  .form-error.show{display:block}
+  @media (max-width:560px){ .form-grid{grid-template-columns:1fr} }
+
+  /* 書き出し */
+  .export-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .export-btns button{
+    min-height:62px;padding:12px;border-radius:14px;font-weight:800;font-size:1.05rem;
+    border:2px solid var(--teal);background:var(--btn);color:var(--teal-dark);
+  }
+  .export-btns button.primary{background:var(--teal);color:#fff}
+  .export-btns button:last-child{grid-column:1 / -1}
+  @media (prefers-color-scheme: dark){ .export-btns button.primary{color:#0b2422} }
+  @media (max-width:560px){ .export-btns{grid-template-columns:1fr} }
+  .export-note{margin:12px 0 0;color:var(--sub);font-size:.94rem}
+
+  /* 確認ダイアログ */
+  .modal-back{
+    display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;
+    align-items:center;justify-content:center;padding:18px;
+  }
+  .modal-back.show{display:flex}
+  .modal{background:var(--card);color:var(--ink);border-radius:18px;max-width:460px;
+    width:100%;padding:24px;box-shadow:var(--shadow)}
+  .modal h2{margin:0 0 10px;font-size:1.3rem}
+  .modal p{margin:0 0 20px}
+  .modal-btns{display:flex;gap:10px;flex-wrap:wrap}
+  .modal-btns button{flex:1 1 150px;min-height:58px;border-radius:12px;
+    font-weight:800;font-size:1.05rem;border:2px solid var(--line);
+    background:var(--btn);color:var(--ink)}
+  .modal-btns button.yes{background:var(--red);border-color:var(--red);color:#fff}
+
+  .toast{
+    position:fixed;left:50%;transform:translateX(-50%) translateY(20px);
+    bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:var(--ink);color:var(--bg);padding:14px 24px;border-radius:999px;
+    font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;
+    z-index:60;max-width:92vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media (prefers-reduced-motion: reduce){ .toast{transition:none} }
+
+  footer{text-align:center;color:var(--sub);font-size:.9rem;margin-top:8px}
+
+  @media print{
+    .notice-btn,.year-nav button,.row-btns,#form-card,#export-card,.example-banner{display:none !important}
+    body{background:#fff}
+    .card{box-shadow:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <a class="notice-btn" href="https://yamatokunchannel.github.io/100days/notice.html?from=day20.html">ご利用前に必ずお読みください</a>
+
+  <header>
+    <div class="day">100日アプリ開発チャレンジ Day 20</div>
+    <h1>年間家計レポート</h1>
+    <p>月ごとの収入と支出を入れると、1年間の収支がひと目で分かります。</p>
+  </header>
+
+  <div class="example-banner" id="example-banner">
+    <p>「例」の記録が入っています。使い方が分かったら、下のボタンでまとめて消して、ご自分の記録を入れてください。</p>
+    <button type="button" id="delete-examples">例の記録をまとめて消す</button>
+  </div>
+
+  <section class="card" aria-label="年間の合計">
+    <div class="year-nav">
+      <button type="button" id="prev-year">◀ 前の年</button>
+      <div class="year-label"><span id="year-text">2027年</span>
+        <span class="months" id="months-text"></span></div>
+      <button type="button" id="next-year">次の年 ▶</button>
+      <button type="button" class="this-year" id="this-year">今年</button>
+    </div>
+
+    <div class="totals">
+      <div class="total-box income">
+        <div class="label">年間の収入</div>
+        <div class="amount" id="total-income">0円</div>
+      </div>
+      <div class="total-box expense">
+        <div class="label">年間の支出</div>
+        <div class="amount" id="total-expense">0円</div>
+      </div>
+      <div class="total-box balance">
+        <div class="label">年間の残り</div>
+        <div class="amount pos" id="total-balance">0円</div>
+      </div>
+    </div>
+    <p class="total-note" id="total-note"></p>
+  </section>
+
+  <section class="card" aria-label="月別グラフ">
+    <h2>月ごとのグラフ</h2>
+    <div class="legend">
+      <span><span class="sw in"></span>収入</span>
+      <span><span class="sw ex"></span>支出</span>
+    </div>
+    <div class="chart" id="chart" role="img" aria-label="月ごとの収入と支出の棒グラフ"></div>
+    <div class="chart-labels" id="chart-labels"></div>
+    <p class="chart-note" id="chart-note"></p>
+    <div class="insights" id="insights"></div>
+  </section>
+
+  <section class="card" aria-label="月別一覧">
+    <h2><span id="table-year">2027年</span>の月別一覧
+      <span class="small">（残り ＝ 収入 − 支出）</span></h2>
+    <table>
+      <thead>
+        <tr>
+          <th>月</th><th>収入</th><th>支出</th><th>残り</th>
+          <th class="memo">メモ</th><th></th>
+        </tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+    </table>
+  </section>
+
+  <section class="card" id="form-card" aria-label="月ごとの入力">
+    <h2 id="form-title">月ごとの収入・支出を入れる</h2>
+    <div class="editing-note" id="editing-note"></div>
+    <form id="entry-form" novalidate>
+      <div class="form-grid">
+        <div class="field full">
+          <label for="f-year">年月</label>
+          <div class="ym-row">
+            <input class="year-in" type="number" id="f-year" inputmode="numeric"
+                   min="2000" max="2100" aria-label="年">
+            <select class="month-in" id="f-month" aria-label="月"></select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="f-income">収入（円）</label>
+          <input type="number" id="f-income" inputmode="numeric" min="0" step="1"
+                 placeholder="例：250000">
+        </div>
+        <div class="field">
+          <label for="f-expense">支出（円）</label>
+          <input type="number" id="f-expense" inputmode="numeric" min="0" step="1"
+                 placeholder="例：210000">
+        </div>
+        <div class="field full">
+          <label for="f-memo">メモ（なくても大丈夫です）</label>
+          <input type="text" id="f-memo" maxlength="60"
+                 placeholder="例：年金が入った月、旅行に行った月">
+        </div>
+      </div>
+      <div class="form-error" id="form-error" role="alert"></div>
+      <div class="form-btns">
+        <button type="submit" class="big-btn" id="save-btn">この月を記録する</button>
+        <button type="button" class="sub-btn" id="cancel-edit" style="display:none">やめる</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card" id="export-card" aria-label="書き出しとバックアップ">
+    <h2>書き出し・バックアップ</h2>
+    <div class="export-btns">
+      <button type="button" class="primary" id="csv-btn">CSVで書き出す<br><span style="font-size:.85rem;font-weight:400">（表示中の年の一覧）</span></button>
+      <button type="button" id="json-export-btn">JSONバックアップを保存</button>
+      <button type="button" id="json-import-btn">JSONバックアップを読み込む</button>
+    </div>
+    <input type="file" id="json-file" accept=".json,application/json" style="display:none">
+    <p class="export-note">
+      CSVはExcelなどで開けます。記録はこの端末の中に自動で保存され、
+      アプリを閉じて開き直しても残ります。大切な記録は、ときどき
+      JSONバックアップも保存しておくと安心です。
+    </p>
+  </section>
+
+  <footer>やまとくんChannel「100日アプリ開発チャレンジ」Day 20</footer>
+</div>
+
+<div class="modal-back" id="modal-back" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal">
+    <h2 id="modal-title">確認</h2>
+    <p id="modal-text"></p>
+    <div class="modal-btns">
+      <button type="button" id="modal-no">やめる</button>
+      <button type="button" class="yes" id="modal-yes">はい</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+  var STORAGE_KEY = "day20-annual-kakei-report-v1";
+
+  // ---------- 例の記録（2026年分） ----------
+  function exampleEntries(){
+    var rows = [
+      [1, 248000, 212000, "例：ふだんの月"],
+      [2, 248000, 198000, "例：ふだんの月"],
+      [3, 255000, 226000, "例：旅行に行った月"],
+      [4, 248000, 205000, "例：ふだんの月"],
+      [5, 262000, 231000, "例：車の税金があった月"],
+      [6, 248000, 201000, "例：ふだんの月"],
+      [7, 270000, 244000, "例：ボーナス・臨時収入"],
+      [8, 248000, 218000, "例：帰省した月"],
+      [9, 255000, 209000, "例：ふだんの月"],
+      [10,248000, 196000, "例：ふだんの月"],
+      [11,248000, 214000, "例：暖房費が増えた月"],
+      [12,275000, 258000, "例：年末の出費が多い月"]
+    ];
+    return rows.map(function(r, i){
+      return { id:"example-" + (i+1), year:2026, month:r[0],
+               income:r[1], expense:r[2], memo:r[3], example:true };
+    });
+  }
+
+  // ---------- 保存・読み込み ----------
+  var entries = [];
+  function save(){
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ entries: entries })); }
+    catch(e){}
+  }
+  function load(){
+    var raw = null;
+    try { raw = localStorage.getItem(STORAGE_KEY); } catch(e){}
+    if (raw === null) {
+      entries = exampleEntries();
+      save();
+      return;
+    }
+    try {
+      var data = JSON.parse(raw);
+      entries = Array.isArray(data.entries) ? data.entries.filter(validEntry) : [];
+    } catch(e){ entries = []; }
+  }
+  function validEntry(e){
+    return e && typeof e === "object" &&
+      isFinite(e.year) && isFinite(e.month) &&
+      e.month >= 1 && e.month <= 12 &&
+      isFinite(e.income) && isFinite(e.expense);
+  }
+  function normalize(e){
+    return {
+      id: String(e.id || ("e" + Date.now() + Math.random().toString(36).slice(2,8))),
+      year: Math.round(Number(e.year)),
+      month: Math.round(Number(e.month)),
+      income: Math.max(0, Math.round(Number(e.income) || 0)),
+      expense: Math.max(0, Math.round(Number(e.expense) || 0)),
+      memo: String(e.memo || "").slice(0, 60),
+      example: !!e.example
+    };
+  }
+
+  // ---------- 表示まわり ----------
+  var viewYear = new Date().getFullYear();
+  var editingId = null;
+
+  function yen(n){
+    var sign = n < 0 ? "−" : "";
+    return sign + Math.abs(n).toLocaleString("ja-JP") + "円";
+  }
+  function entryOf(year, month){
+    for (var i = 0; i < entries.length; i++){
+      if (entries[i].year === year && entries[i].month === month) return entries[i];
+    }
+    return null;
+  }
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  var toastTimer = null;
+  function toast(msg){
+    var el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 3200);
+  }
+
+  // ---------- 確認ダイアログ ----------
+  var confirmCallback = null;
+  function askConfirm(title, text, yesLabel, cb){
+    document.getElementById("modal-title").textContent = title;
+    document.getElementById("modal-text").textContent = text;
+    document.getElementById("modal-yes").textContent = yesLabel || "はい";
+    confirmCallback = cb;
+    document.getElementById("modal-back").classList.add("show");
+    document.getElementById("modal-no").focus();
+  }
+  function closeConfirm(){
+    document.getElementById("modal-back").classList.remove("show");
+    confirmCallback = null;
+  }
+  document.getElementById("modal-no").addEventListener("click", closeConfirm);
+  document.getElementById("modal-yes").addEventListener("click", function(){
+    var cb = confirmCallback;
+    closeConfirm();
+    if (cb) cb();
+  });
+  document.getElementById("modal-back").addEventListener("click", function(ev){
+    if (ev.target === this) closeConfirm();
+  });
+
+  // ---------- 描画 ----------
+  function render(){
+    var months = [];
+    var totalIn = 0, totalEx = 0, filled = 0, maxVal = 0;
+    for (var m = 1; m <= 12; m++){
+      var e = entryOf(viewYear, m);
+      months.push(e);
+      if (e){
+        filled++;
+        totalIn += e.income;
+        totalEx += e.expense;
+        maxVal = Math.max(maxVal, e.income, e.expense);
+      }
+    }
+    var balance = totalIn - totalEx;
+
+    document.getElementById("year-text").textContent = viewYear + "年";
+    document.getElementById("table-year").textContent = viewYear + "年";
+    document.getElementById("months-text").textContent =
+      filled > 0 ? "入力済み " + filled + "か月分" : "まだ記録がありません";
+    document.getElementById("total-income").textContent = yen(totalIn);
+    document.getElementById("total-expense").textContent = yen(totalEx);
+    var balEl = document.getElementById("total-balance");
+    balEl.textContent = yen(balance);
+    balEl.className = "amount " + (balance < 0 ? "neg" : "pos");
+    document.getElementById("total-note").textContent = filled > 0
+      ? "1か月あたりの平均：収入 " + yen(Math.round(totalIn / filled)) +
+        " ／ 支出 " + yen(Math.round(totalEx / filled)) +
+        " ／ 残り " + yen(Math.round(balance / filled)) +
+        "（入力済みの月で計算）"
+      : "下の「月ごとの収入・支出を入れる」から、月ごとに記録してみてください。";
+
+    // グラフ
+    var chart = document.getElementById("chart");
+    var labels = document.getElementById("chart-labels");
+    chart.innerHTML = "";
+    labels.innerHTML = "";
+    months.forEach(function(e, i){
+      var col = document.createElement("div");
+      col.className = "col";
+      var bars = document.createElement("div");
+      bars.className = "bars";
+      ["income","expense"].forEach(function(kind){
+        var bar = document.createElement("div");
+        bar.className = "bar " + (kind === "income" ? "in" : "ex");
+        var v = e ? e[kind] : 0;
+        bar.style.height = (maxVal > 0 && v > 0)
+          ? Math.max(2, Math.round(v / maxVal * 100)) + "%" : "0";
+        bar.title = (i+1) + "月 " + (kind === "income" ? "収入" : "支出") + " " + yen(v);
+        bars.appendChild(bar);
+      });
+      col.appendChild(bars);
+      chart.appendChild(col);
+      var lab = document.createElement("span");
+      lab.textContent = (i+1) + "月";
+      labels.appendChild(lab);
+    });
+    document.getElementById("chart-note").textContent = maxVal > 0
+      ? "棒の高さは、いちばん大きい月（" + yen(maxVal) + "）を基準にしています。金額は下の一覧表でご覧ください。"
+      : "記録を入れると、ここに月ごとの棒グラフが出ます。";
+
+    // 見どころ
+    var insights = document.getElementById("insights");
+    insights.innerHTML = "";
+    if (filled > 0){
+      var best = null, worstEx = null, plusMonths = 0;
+      months.forEach(function(e){
+        if (!e) return;
+        var b = e.income - e.expense;
+        if (b >= 0) plusMonths++;
+        if (!best || b > best.income - best.expense) best = e;
+        if (!worstEx || e.expense > worstEx.expense) worstEx = e;
+      });
+      [
+        ["残りがいちばん多かった月",
+         best.month + "月（" + yen(best.income - best.expense) + "）"],
+        ["支出がいちばん多かった月",
+         worstEx.month + "月（" + yen(worstEx.expense) + "）"],
+        ["残りがプラスだった月", filled + "か月中 " + plusMonths + "か月"]
+      ].forEach(function(pair){
+        var box = document.createElement("div");
+        box.className = "insight";
+        box.innerHTML = '<div class="label"></div><div class="value"></div>';
+        box.querySelector(".label").textContent = pair[0];
+        box.querySelector(".value").textContent = pair[1];
+        insights.appendChild(box);
+      });
+    }
+
+    // 一覧表
+    var tbody = document.getElementById("table-body");
+    tbody.innerHTML = "";
+    months.forEach(function(e, i){
+      var tr = document.createElement("tr");
+      if (!e){
+        tr.innerHTML =
+          '<td class="month-cell"><span class="month">' + (i+1) + '月</span></td>' +
+          '<td class="empty" data-label="収入">—</td>' +
+          '<td class="empty" data-label="支出">—</td>' +
+          '<td class="empty" data-label="残り">—</td>' +
+          '<td class="memo empty">まだ入力されていません</td>' +
+          '<td class="row-btns"><button type="button" class="add" data-add="' + (i+1) + '">入力する</button></td>';
+      } else {
+        var b = e.income - e.expense;
+        tr.innerHTML =
+          '<td class="month-cell"><span class="month">' + e.month + '月</span>' +
+            (e.example ? '<span class="ex-badge">例</span>' : "") + '</td>' +
+          '<td data-label="収入">' + yen(e.income) + '</td>' +
+          '<td data-label="支出">' + yen(e.expense) + '</td>' +
+          '<td data-label="残り" class="' + (b < 0 ? "neg" : "pos") + '">' + yen(b) + '</td>' +
+          '<td class="memo">' + esc(e.memo || "—") + '</td>' +
+          '<td class="row-btns">' +
+            '<button type="button" data-edit="' + esc(e.id) + '">直す</button>' +
+            '<button type="button" class="del" data-del="' + esc(e.id) + '">消す</button>' +
+          '</td>';
+      }
+      tbody.appendChild(tr);
+    });
+    if (filled > 0){
+      var trT = document.createElement("tr");
+      trT.className = "total-row";
+      trT.innerHTML =
+        '<td class="month-cell"><span class="month">合計</span></td>' +
+        '<td data-label="収入の合計">' + yen(totalIn) + '</td>' +
+        '<td data-label="支出の合計">' + yen(totalEx) + '</td>' +
+        '<td data-label="残りの合計" class="' + (balance < 0 ? "neg" : "pos") + '">' + yen(balance) + '</td>' +
+        '<td class="memo">' + filled + 'か月分</td><td></td>';
+      tbody.appendChild(trT);
+    }
+
+    // 例バナー
+    var hasExample = entries.some(function(e){ return e.example; });
+    document.getElementById("example-banner").classList.toggle("show", hasExample);
+  }
+
+  // ---------- 年の移動 ----------
+  function moveYear(year){
+    viewYear = year;
+    if (!editingId) document.getElementById("f-year").value = viewYear;
+    render();
+  }
+  document.getElementById("prev-year").addEventListener("click", function(){
+    moveYear(viewYear - 1);
+  });
+  document.getElementById("next-year").addEventListener("click", function(){
+    moveYear(viewYear + 1);
+  });
+  document.getElementById("this-year").addEventListener("click", function(){
+    moveYear(new Date().getFullYear());
+  });
+
+  // ---------- 入力フォーム ----------
+  var monthSel = document.getElementById("f-month");
+  for (var m = 1; m <= 12; m++){
+    var opt = document.createElement("option");
+    opt.value = m; opt.textContent = m + "月";
+    monthSel.appendChild(opt);
+  }
+  function resetForm(year, month){
+    editingId = null;
+    document.getElementById("f-year").value = year;
+    monthSel.value = month;
+    document.getElementById("f-income").value = "";
+    document.getElementById("f-expense").value = "";
+    document.getElementById("f-memo").value = "";
+    document.getElementById("form-title").textContent = "月ごとの収入・支出を入れる";
+    document.getElementById("save-btn").textContent = "この月を記録する";
+    document.getElementById("cancel-edit").style.display = "none";
+    document.getElementById("editing-note").classList.remove("show");
+    document.getElementById("form-error").classList.remove("show");
+  }
+  function startEdit(e){
+    editingId = e.id;
+    document.getElementById("f-year").value = e.year;
+    monthSel.value = e.month;
+    document.getElementById("f-income").value = e.income;
+    document.getElementById("f-expense").value = e.expense;
+    document.getElementById("f-memo").value = e.memo || "";
+    document.getElementById("form-title").textContent = "記録を直す";
+    document.getElementById("save-btn").textContent = "直した内容で保存する";
+    document.getElementById("cancel-edit").style.display = "";
+    var note = document.getElementById("editing-note");
+    note.textContent = e.year + "年" + e.month + "月の記録を直しています。";
+    note.classList.add("show");
+    document.getElementById("form-card").scrollIntoView({ behavior:"smooth", block:"start" });
+  }
+  document.getElementById("cancel-edit").addEventListener("click", function(){
+    resetForm(viewYear, new Date().getMonth() + 1);
+    toast("直すのをやめました");
+  });
+
+  document.getElementById("entry-form").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var year = parseInt(document.getElementById("f-year").value, 10);
+    var month = parseInt(monthSel.value, 10);
+    var incomeRaw = document.getElementById("f-income").value.trim();
+    var expenseRaw = document.getElementById("f-expense").value.trim();
+    var memo = document.getElementById("f-memo").value.trim();
+    var err = document.getElementById("form-error");
+    function fail(msg){
+      err.textContent = msg;
+      err.classList.add("show");
+    }
+    err.classList.remove("show");
+    if (!isFinite(year) || year < 2000 || year > 2100){
+      fail("年は2000年から2100年の間で入れてください。"); return;
+    }
+    if (incomeRaw === "" && expenseRaw === ""){
+      fail("収入と支出のどちらか（できれば両方）を入れてください。"); return;
+    }
+    var income = incomeRaw === "" ? 0 : Number(incomeRaw);
+    var expense = expenseRaw === "" ? 0 : Number(expenseRaw);
+    if (!isFinite(income) || income < 0 || !isFinite(expense) || expense < 0){
+      fail("金額は0以上の数字で入れてください。"); return;
+    }
+    income = Math.round(income);
+    expense = Math.round(expense);
+
+    function doSave(){
+      if (editingId){
+        entries = entries.map(function(e){
+          return e.id === editingId
+            ? { id:e.id, year:year, month:month, income:income,
+                expense:expense, memo:memo, example:false }
+            : e;
+        });
+        toast(year + "年" + month + "月の記録を直しました");
+      } else {
+        var existing = entryOf(year, month);
+        if (existing){
+          entries = entries.map(function(e){
+            return e.id === existing.id
+              ? { id:e.id, year:year, month:month, income:income,
+                  expense:expense, memo:memo, example:false }
+              : e;
+          });
+        } else {
+          entries.push({
+            id:"e" + Date.now() + Math.random().toString(36).slice(2,8),
+            year:year, month:month, income:income, expense:expense,
+            memo:memo, example:false
+          });
+        }
+        toast(year + "年" + month + "月を記録しました");
+      }
+      save();
+      viewYear = year;
+      var nextMonth = month === 12 ? 1 : month + 1;
+      var nextYear = month === 12 ? year + 1 : year;
+      resetForm(nextYear, nextMonth);
+      render();
+    }
+
+    var clash = entryOf(year, month);
+    if (clash && clash.id !== editingId){
+      askConfirm("同じ月の記録があります",
+        year + "年" + month + "月には、すでに記録があります。" +
+        "いま入れた内容に置き換えてもよいですか？",
+        "置き換える", doSave);
+    } else {
+      doSave();
+    }
+  });
+
+  // 一覧表のボタン（入力する／直す／消す）
+  document.getElementById("table-body").addEventListener("click", function(ev){
+    var btn = ev.target.closest("button");
+    if (!btn) return;
+    if (btn.hasAttribute("data-add")){
+      resetForm(viewYear, parseInt(btn.getAttribute("data-add"), 10));
+      document.getElementById("form-card").scrollIntoView({ behavior:"smooth", block:"start" });
+      document.getElementById("f-income").focus();
+    } else if (btn.hasAttribute("data-edit")){
+      var id = btn.getAttribute("data-edit");
+      var target = entries.filter(function(e){ return e.id === id; })[0];
+      if (target) startEdit(target);
+    } else if (btn.hasAttribute("data-del")){
+      var delId = btn.getAttribute("data-del");
+      var delTarget = entries.filter(function(e){ return e.id === delId; })[0];
+      if (!delTarget) return;
+      askConfirm("記録を消しますか？",
+        delTarget.year + "年" + delTarget.month + "月の記録（収入 " +
+        yen(delTarget.income) + "／支出 " + yen(delTarget.expense) +
+        "）を消します。元に戻せません。",
+        "消す", function(){
+          entries = entries.filter(function(e){ return e.id !== delId; });
+          if (editingId === delId) resetForm(viewYear, new Date().getMonth() + 1);
+          save(); render();
+          toast("記録を消しました");
+        });
+    }
+  });
+
+  document.getElementById("delete-examples").addEventListener("click", function(){
+    var count = entries.filter(function(e){ return e.example; }).length;
+    askConfirm("例の記録を消しますか？",
+      "「例」と付いた記録 " + count + "件をまとめて消します。ご自分の記録は消えません。",
+      "例を消す", function(){
+        entries = entries.filter(function(e){ return !e.example; });
+        save(); render();
+        toast("例の記録を消しました");
+      });
+  });
+
+  // ---------- 書き出し ----------
+  function download(filename, text, type){
+    var blob = new Blob([text], { type: type });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  }
+  function csvCell(v){
+    var s = String(v == null ? "" : v);
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  document.getElementById("csv-btn").addEventListener("click", function(){
+    var lines = ["年,月,収入（円）,支出（円）,残り（円）,メモ"];
+    var totalIn = 0, totalEx = 0;
+    for (var m = 1; m <= 12; m++){
+      var e = entryOf(viewYear, m);
+      if (e){
+        totalIn += e.income; totalEx += e.expense;
+        lines.push([viewYear, m, e.income, e.expense, e.income - e.expense,
+                    csvCell(e.memo || "")].join(","));
+      } else {
+        lines.push([viewYear, m, "", "", "", ""].join(","));
+      }
+    }
+    lines.push([viewYear, "合計", totalIn, totalEx, totalIn - totalEx, ""].join(","));
+    // Excelで文字化けしないようBOMを付ける
+    download("年間家計レポート_" + viewYear + "年.csv",
+             "\uFEFF" + lines.join("\r\n") + "\r\n", "text/csv;charset=utf-8");
+    toast(viewYear + "年のCSVを書き出しました");
+  });
+
+  document.getElementById("json-export-btn").addEventListener("click", function(){
+    var data = {
+      app: "day20-annual-kakei-report",
+      exportedAt: new Date().toISOString(),
+      entries: entries
+    };
+    download("年間家計レポート_バックアップ.json",
+             JSON.stringify(data, null, 2), "application/json");
+    toast("JSONバックアップを保存しました");
+  });
+
+  var fileInput = document.getElementById("json-file");
+  document.getElementById("json-import-btn").addEventListener("click", function(){
+    fileInput.value = "";
+    fileInput.click();
+  });
+  fileInput.addEventListener("change", function(){
+    var file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      var parsed;
+      try { parsed = JSON.parse(String(reader.result)); }
+      catch(e){
+        toast("読み込めませんでした。JSONファイルかどうか確認してください。");
+        return;
+      }
+      var list = Array.isArray(parsed) ? parsed
+        : (parsed && Array.isArray(parsed.entries) ? parsed.entries : null);
+      if (!list){
+        toast("このファイルには記録が見つかりませんでした。");
+        return;
+      }
+      var cleaned = list.filter(validEntry).map(normalize);
+      // 同じ年月が重なったら後ろのものを残す
+      var seen = {};
+      cleaned = cleaned.filter(function(e){
+        var key = e.year + "-" + e.month;
+        if (seen[key]) return false;
+        seen[key] = true;
+        return true;
+      });
+      askConfirm("記録を置き換えますか？",
+        "いまの記録 " + entries.length + "件を、ファイルの記録 " +
+        cleaned.length + "件に置き換えます。元に戻せません。" +
+        "心配なときは、先にJSONバックアップを保存してください。",
+        "置き換える", function(){
+          entries = cleaned;
+          save();
+          if (entries.length){
+            viewYear = Math.max.apply(null, entries.map(function(e){ return e.year; }));
+          }
+          resetForm(viewYear, new Date().getMonth() + 1);
+          render();
+          toast("バックアップを読み込みました（" + cleaned.length + "件）");
+        });
+    };
+    reader.readAsText(file);
+  });
+
+  // ---------- 初期表示 ----------
+  load();
+  var hasExample = entries.some(function(e){ return e.example; });
+  if (hasExample && !entryOf(viewYear, 1) &&
+      entries.every(function(e){ return e.year !== viewYear; })){
+    // 例（2026年分）が入っている間は、その年を最初に表示する
+    viewYear = 2026;
+  }
+  resetForm(viewYear, new Date().getMonth() + 1);
+  render();
+})();
+</script>
+</body>
+</html>

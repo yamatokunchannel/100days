@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Day 17 固定費チェックアプリ</title>
+<style>
+:root{
+  --bg:#f4f6f3; --card:#ffffff; --ink:#1d2a22; --sub:#5a6b60; --line:#d8e0d9;
+  --green:#1e7a4f; --green-d:#145c3a; --green-bg:#e3f2e8;
+  --amber:#b45309; --amber-bg:#fdf0dd; --red:#c62828; --red-bg:#fdecec;
+  --blue:#1d5fa8; --blue-bg:#e6f0fa; --input:#ffffff;
+  --shadow:0 2px 10px rgba(20,50,35,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#121714; --card:#1c2420; --ink:#eef4ef; --sub:#a9bab0; --line:#33413a;
+    --green:#4cc38a; --green-d:#7fd8ab; --green-bg:#173528;
+    --amber:#f2b25c; --amber-bg:#3a2c14; --red:#ff8a80; --red-bg:#3d1d1d;
+    --blue:#7db8f0; --blue-bg:#1a3049; --input:#141b17;
+    --shadow:0 2px 10px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI","Meiryo",sans-serif;
+  font-size:19px; line-height:1.55;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+.wrap{max-width:860px;margin:0 auto;padding:14px 14px 48px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+
+.notice-btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  min-height:56px;padding:12px 16px;border-radius:14px;
+  background:#c62828;color:#fff;font-weight:800;font-size:20px;
+  text-decoration:none;box-shadow:var(--shadow);
+}
+.notice-btn:active{background:#9e1f1f}
+h1{font-size:30px;margin:20px 0 2px;line-height:1.3}
+.lead{color:var(--sub);margin:0 0 18px;font-size:17px}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:18px;margin:0 0 16px}
+.card h2{font-size:22px;margin:0 0 12px}
+
+/* month nav */
+.month-nav{display:flex;align-items:stretch;gap:10px}
+.month-nav .nav-btn{
+  flex:0 0 auto;min-height:60px;padding:8px 16px;border-radius:14px;
+  border:2px solid var(--green);background:var(--card);color:var(--green-d);
+  font-weight:800;font-size:19px;
+}
+.month-nav .nav-btn:active{background:var(--green-bg)}
+.month-label{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}
+.month-label .ym{font-size:30px;font-weight:900;line-height:1.2;white-space:nowrap}
+.month-label .this-month{
+  background:none;border:none;color:var(--blue);font-weight:700;font-size:16px;
+  padding:6px 10px;min-height:36px;text-decoration:underline;
+}
+
+/* summary */
+.summary{display:grid;grid-template-columns:1.3fr 1fr;gap:12px;margin-top:16px}
+.sum-box{border-radius:16px;padding:16px;text-align:center}
+.sum-box .cap{font-size:17px;font-weight:700}
+.sum-box .big{font-size:40px;font-weight:900;line-height:1.2;word-break:break-all}
+.sum-total{background:var(--green-bg);color:var(--green-d)}
+.sum-unpaid{background:var(--amber-bg);color:var(--amber)}
+.sum-unpaid.done{background:var(--green-bg);color:var(--green-d)}
+.sum-sub{font-size:16px;font-weight:700}
+.progress{height:20px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:14px}
+.progress>div{height:100%;background:var(--green);border-radius:999px;transition:width .3s}
+.progress-cap{text-align:center;color:var(--sub);font-size:16px;margin:6px 0 0;font-weight:700}
+
+.copy-btn{
+  width:100%;min-height:60px;margin-top:14px;border-radius:14px;
+  border:2px dashed var(--blue);background:var(--blue-bg);color:var(--blue);
+  font-weight:800;font-size:19px;padding:10px;
+}
+
+/* items */
+.item{border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px;background:var(--card)}
+.item.paid{border-color:var(--green);background:var(--green-bg)}
+.item-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.item-name{font-size:23px;font-weight:900;flex:1;min-width:120px;word-break:break-word}
+.badge-ex{background:var(--amber);color:#fff;font-size:14px;font-weight:800;border-radius:999px;padding:2px 12px}
+@media (prefers-color-scheme:dark){.badge-ex{color:#241a08}}
+.item-memo{color:var(--sub);font-size:16px;margin:2px 0 0;word-break:break-word}
+.item-row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.amount-wrap{flex:1 1 190px;display:flex;align-items:center;gap:6px}
+.amount-wrap input{
+  flex:1;min-width:0;min-height:60px;font-size:26px;font-weight:800;text-align:right;
+  padding:8px 12px;border:2px solid var(--line);border-radius:14px;background:var(--input);
+}
+.amount-wrap input:focus{border-color:var(--green);outline:none}
+.amount-wrap .yen{font-size:22px;font-weight:800}
+.pay-btn{
+  flex:1 1 170px;min-height:60px;border-radius:14px;font-size:20px;font-weight:900;
+  border:2px solid var(--amber);background:var(--card);color:var(--amber);padding:8px 10px;
+}
+.item.paid .pay-btn{background:var(--green);border-color:var(--green);color:#fff}
+.item-actions{display:flex;gap:10px;margin-top:10px}
+.mini-btn{
+  flex:1;min-height:48px;border-radius:12px;border:1.5px solid var(--line);
+  background:var(--card);font-weight:700;font-size:17px;padding:8px;
+}
+.mini-btn.danger{color:var(--red);border-color:var(--red)}
+.empty{text-align:center;color:var(--sub);padding:26px 10px;font-size:18px}
+
+/* form */
+label.f-label{display:block;font-weight:800;margin:14px 0 6px;font-size:18px}
+label.f-label:first-of-type{margin-top:0}
+.text-in{
+  width:100%;min-height:58px;font-size:21px;padding:10px 14px;
+  border:2px solid var(--line);border-radius:14px;background:var(--input);
+}
+.text-in:focus{border-color:var(--green);outline:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}
+.chip{
+  min-height:48px;padding:8px 16px;border-radius:999px;font-weight:700;font-size:17px;
+  border:1.5px solid var(--green);background:var(--green-bg);color:var(--green-d);
+}
+.main-btn{
+  width:100%;min-height:62px;margin-top:16px;border:none;border-radius:14px;
+  background:var(--green);color:#fff;font-size:21px;font-weight:900;padding:12px;
+}
+@media (prefers-color-scheme:dark){.main-btn{color:#0d2016}}
+.main-btn:active{filter:brightness(.92)}
+.cancel-btn{
+  width:100%;min-height:54px;margin-top:10px;border-radius:14px;
+  border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:18px;
+}
+.hint{color:var(--sub);font-size:15px;margin:8px 0 0}
+
+/* data buttons */
+.data-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.data-btn{
+  min-height:60px;border-radius:14px;border:2px solid var(--blue);
+  background:var(--card);color:var(--blue);font-weight:800;font-size:18px;padding:10px 8px;
+}
+.data-btn.wide{grid-column:1/-1}
+.data-btn.danger{border-color:var(--red);color:var(--red)}
+footer{color:var(--sub);font-size:15px;text-align:center;margin-top:8px}
+
+/* modal + toast */
+.overlay{
+  position:fixed;inset:0;background:rgba(10,20,15,.55);display:none;
+  align-items:center;justify-content:center;padding:18px;z-index:50;
+}
+.overlay.show{display:flex}
+.modal{background:var(--card);border-radius:20px;padding:24px;max-width:460px;width:100%;box-shadow:var(--shadow)}
+.modal p{font-size:20px;font-weight:700;margin:0 0 20px;white-space:pre-wrap;word-break:break-word}
+.modal .row{display:flex;gap:10px}
+.modal button{flex:1;min-height:58px;border-radius:14px;font-size:19px;font-weight:900}
+.modal .ok{background:var(--red);color:#fff;border:none}
+.modal .ok.blue{background:var(--blue)}
+.modal .ng{background:var(--card);border:1.5px solid var(--line);color:var(--ink)}
+.toast{
+  position:fixed;left:50%;bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);
+  font-weight:800;font-size:18px;padding:14px 24px;border-radius:999px;
+  opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:520px){
+  .summary{grid-template-columns:1fr}
+  .sum-box .big{font-size:36px}
+  .month-label .ym{font-size:25px}
+  .month-nav .nav-btn{padding:8px 10px;font-size:17px}
+  .data-grid{grid-template-columns:1fr}
+  h1{font-size:26px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="notice-btn" href="https://yamatokunchannel.github.io/100days/notice.html?from=day17.html">⚠ ご利用前に必ずお読みください</a>
+
+  <h1>固定費チェック</h1>
+  <p class="lead">電気・ガス・通信費など、毎月の固定費の金額と支払いをチェックできます。</p>
+
+  <section class="card" aria-label="今月のまとめ">
+    <div class="month-nav">
+      <button type="button" class="nav-btn" id="prevMonth">◀ 前の月</button>
+      <div class="month-label">
+        <div class="ym" id="monthLabel">―</div>
+        <button type="button" class="this-month" id="thisMonth">今月に戻る</button>
+      </div>
+      <button type="button" class="nav-btn" id="nextMonth">次の月 ▶</button>
+    </div>
+
+    <div class="summary">
+      <div class="sum-box sum-total">
+        <div class="cap" id="totalCap">今月の合計</div>
+        <div class="big" id="totalAmount">0円</div>
+        <div class="sum-sub" id="paidAmount">支払い済み 0円</div>
+      </div>
+      <div class="sum-box sum-unpaid" id="unpaidBox">
+        <div class="cap">未払い</div>
+        <div class="big" id="unpaidCount">0件</div>
+        <div class="sum-sub" id="unpaidAmount">0円</div>
+      </div>
+    </div>
+    <div class="progress" aria-hidden="true"><div id="progressBar" style="width:0%"></div></div>
+    <p class="progress-cap" id="progressCap"></p>
+
+    <button type="button" class="copy-btn" id="copyPrev">前月の金額をコピーする</button>
+    <p class="hint">金額が毎月同じ項目は、前月の金額をそのまま写せます（支払い済みの印は付きません）。</p>
+  </section>
+
+  <section class="card" aria-label="固定費の一覧">
+    <h2 id="listTitle">固定費の一覧</h2>
+    <div id="itemList"></div>
+    <div class="empty" id="emptyMsg" hidden>項目がまだありません。<br>下の「項目を追加する」から登録してください。</div>
+  </section>
+
+  <section class="card" aria-label="項目の追加と編集">
+    <h2 id="formTitle">項目を追加する</h2>
+    <div class="chips" id="chips" aria-label="よく使う項目"></div>
+    <label class="f-label" for="nameIn">項目の名前</label>
+    <input class="text-in" id="nameIn" type="text" placeholder="例：電気料金" autocomplete="off">
+    <label class="f-label" for="memoIn">メモ（なくても大丈夫です）</label>
+    <input class="text-in" id="memoIn" type="text" placeholder="例：毎月27日に口座振替" autocomplete="off">
+    <button type="button" class="main-btn" id="saveItemBtn">この項目を追加する</button>
+    <button type="button" class="cancel-btn" id="cancelEditBtn" hidden>編集をやめる</button>
+  </section>
+
+  <section class="card" aria-label="データの保存と読み込み">
+    <h2>データの保存・読み込み</h2>
+    <div class="data-grid">
+      <button type="button" class="data-btn" id="csvBtn">CSVを書き出す</button>
+      <button type="button" class="data-btn" id="jsonBtn">JSONバックアップを書き出す</button>
+      <button type="button" class="data-btn wide" id="importBtn">JSONバックアップを読み込む</button>
+      <button type="button" class="data-btn wide danger" id="deleteExamplesBtn" hidden>例の項目をすべて削除する</button>
+    </div>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+    <p class="hint">記録はこの端末のブラウザに自動で保存されます。機種変更のときは、JSONバックアップを書き出して新しい端末で読み込んでください。</p>
+  </section>
+
+  <footer>100日アプリ開発チャレンジ Day 17</footer>
+</div>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="modalText">
+  <div class="modal">
+    <p id="modalText"></p>
+    <div class="row">
+      <button type="button" class="ng" id="modalNo">やめる</button>
+      <button type="button" class="ok" id="modalYes">はい</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* 同意確認：Web版（http/https）で未同意のときだけ注意書きページへ移動。
+     ファイルとして保存して開いた場合（file:）は確認しません。 */
+  if (location.protocol === "http:" || location.protocol === "https:") {
+    var agreed = null;
+    try { agreed = localStorage.getItem("100days-consent"); } catch(e) {}
+    if (agreed !== "yes") {
+      location.replace("https://yamatokunchannel.github.io/100days/notice.html?from=day17.html");
+      return;
+    }
+  }
+
+  var STORAGE_KEY = "100days-day17-koteihi-v1";
+
+  function uid(){ return "i" + Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+  function ymKey(y,m){ return y + "-" + (m < 10 ? "0"+m : ""+m); }
+  function yen(n){ return (Number(n)||0).toLocaleString("ja-JP") + "円"; }
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  var now = new Date();
+  var viewY = now.getFullYear(), viewM = now.getMonth() + 1;
+
+  function exampleState(){
+    var items = [
+      {id:uid(), name:"電気料金",       memo:"例：毎月27日に口座振替", example:true},
+      {id:uid(), name:"ガス料金",       memo:"", example:true},
+      {id:uid(), name:"水道料金",       memo:"例：2か月に1回", example:true},
+      {id:uid(), name:"携帯電話",       memo:"", example:true},
+      {id:uid(), name:"インターネット", memo:"", example:true},
+      {id:uid(), name:"保険料",         memo:"", example:true}
+    ];
+    var amounts = [8500, 4200, 3800, 2980, 5200, 12000];
+    var paidFlags = [true, true, false, false, false, false];
+    var rec = {};
+    items.forEach(function(it, i){ rec[it.id] = {amount: amounts[i], paid: paidFlags[i]}; });
+    var records = {};
+    records[ymKey(viewY, viewM)] = rec;
+    return {version:1, items:items, records:records};
+  }
+
+  function load(){
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      var data = JSON.parse(raw);
+      if (!data || !Array.isArray(data.items) || typeof data.records !== "object" || data.records === null) return null;
+      return data;
+    } catch(e){ return null; }
+  }
+
+  var state = load();
+  if (!state) { state = exampleState(); save(); }
+
+  function save(){
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e){}
+  }
+
+  function monthRec(key){
+    if (!state.records[key]) state.records[key] = {};
+    return state.records[key];
+  }
+  function recOf(itemId){
+    var r = monthRec(ymKey(viewY, viewM))[itemId];
+    return r || {amount:"", paid:false};
+  }
+
+  var $ = function(id){ return document.getElementById(id); };
+  var editingId = null;
+
+  /* ---------- 表示 ---------- */
+  function render(){
+    var key = ymKey(viewY, viewM);
+    var isThisMonth = (viewY === now.getFullYear() && viewM === now.getMonth() + 1);
+    $("monthLabel").textContent = viewY + "年" + viewM + "月";
+    $("totalCap").textContent = isThisMonth ? "今月の合計" : viewM + "月の合計";
+    $("listTitle").textContent = viewY + "年" + viewM + "月の固定費";
+
+    var total = 0, paidSum = 0, unpaidCount = 0, unpaidSum = 0, paidCount = 0;
+    var list = $("itemList");
+    list.innerHTML = "";
+
+    state.items.forEach(function(item){
+      var r = recOf(item.id);
+      var amt = (r.amount === "" || r.amount == null) ? null : Number(r.amount);
+      if (amt != null && !isNaN(amt)) {
+        total += amt;
+        if (r.paid) paidSum += amt; else unpaidSum += amt;
+      }
+      if (r.paid) paidCount++; else unpaidCount++;
+
+      var div = document.createElement("div");
+      div.className = "item" + (r.paid ? " paid" : "");
+      div.innerHTML =
+        '<div class="item-head"><span class="item-name">' + esc(item.name) + '</span>' +
+        (item.example ? '<span class="badge-ex">例</span>' : '') + '</div>' +
+        (item.memo ? '<p class="item-memo">' + esc(item.memo) + '</p>' : '') +
+        '<div class="item-row">' +
+          '<div class="amount-wrap">' +
+            '<input type="number" inputmode="numeric" min="0" step="1" placeholder="金額" ' +
+              'aria-label="' + esc(item.name) + 'の金額（円）" value="' + (amt == null ? "" : amt) + '">' +
+            '<span class="yen">円</span>' +
+          '</div>' +
+          '<button type="button" class="pay-btn" aria-pressed="' + (r.paid ? "true" : "false") + '">' +
+            (r.paid ? "✓ 支払い済み" : "支払ったら押す") + '</button>' +
+        '</div>' +
+        '<div class="item-actions">' +
+          '<button type="button" class="mini-btn edit-btn">名前・メモを直す</button>' +
+          '<button type="button" class="mini-btn danger del-btn">削除する</button>' +
+        '</div>';
+
+      var input = div.querySelector("input");
+      input.addEventListener("change", function(){
+        var v = input.value.trim();
+        var rec = monthRec(key);
+        if (!rec[item.id]) rec[item.id] = {amount:"", paid:false};
+        if (v === "") { rec[item.id].amount = ""; }
+        else {
+          var n = Math.round(Number(v));
+          if (isNaN(n) || n < 0) { toast("金額は0以上の数字で入れてください"); render(); return; }
+          rec[item.id].amount = n;
+        }
+        save(); render();
+        toast(item.name + "：" + (v === "" ? "金額を消しました" : yen(rec[item.id].amount) + "で保存しました"));
+      });
+
+      div.querySelector(".pay-btn").addEventListener("click", function(){
+        var rec = monthRec(key);
+        if (!rec[item.id]) rec[item.id] = {amount:"", paid:false};
+        rec[item.id].paid = !rec[item.id].paid;
+        save(); render();
+        toast(rec[item.id].paid ? item.name + "を支払い済みにしました" : item.name + "を未払いに戻しました");
+      });
+
+      div.querySelector(".edit-btn").addEventListener("click", function(){
+        editingId = item.id;
+        $("nameIn").value = item.name;
+        $("memoIn").value = item.memo || "";
+        $("formTitle").textContent = "項目を直す";
+        $("saveItemBtn").textContent = "直した内容を保存する";
+        $("cancelEditBtn").hidden = false;
+        $("nameIn").scrollIntoView({behavior:"smooth", block:"center"});
+        $("nameIn").focus();
+      });
+
+      div.querySelector(".del-btn").addEventListener("click", function(){
+        confirmBox("「" + item.name + "」を削除しますか？\nこれまでの月の金額もすべて消えます。", "削除する", false, function(){
+          state.items = state.items.filter(function(it){ return it.id !== item.id; });
+          Object.keys(state.records).forEach(function(k){ delete state.records[k][item.id]; });
+          if (editingId === item.id) resetForm();
+          save(); render();
+          toast("「" + item.name + "」を削除しました");
+        });
+      });
+
+      list.appendChild(div);
+    });
+
+    $("emptyMsg").hidden = state.items.length > 0;
+    $("totalAmount").textContent = yen(total);
+    $("paidAmount").textContent = "支払い済み " + yen(paidSum);
+    $("unpaidCount").textContent = unpaidCount + "件";
+    $("unpaidAmount").textContent = yen(unpaidSum);
+    $("unpaidBox").classList.toggle("done", state.items.length > 0 && unpaidCount === 0);
+    var pct = state.items.length ? Math.round(paidCount / state.items.length * 100) : 0;
+    $("progressBar").style.width = pct + "%";
+    $("progressCap").textContent = state.items.length
+      ? "支払い済み " + paidCount + "件 ／ 全" + state.items.length + "件（" + pct + "％）"
+      : "";
+    $("deleteExamplesBtn").hidden = !state.items.some(function(it){ return it.example; });
+  }
+
+  /* ---------- 月の移動 ---------- */
+  function moveMonth(delta){
+    viewM += delta;
+    if (viewM < 1) { viewM = 12; viewY--; }
+    if (viewM > 12) { viewM = 1; viewY++; }
+    render();
+  }
+  $("prevMonth").addEventListener("click", function(){ moveMonth(-1); });
+  $("nextMonth").addEventListener("click", function(){ moveMonth(1); });
+  $("thisMonth").addEventListener("click", function(){
+    viewY = now.getFullYear(); viewM = now.getMonth() + 1; render();
+  });
+
+  /* ---------- 前月コピー ---------- */
+  $("copyPrev").addEventListener("click", function(){
+    var py = viewY, pm = viewM - 1;
+    if (pm < 1) { pm = 12; py--; }
+    var prev = state.records[ymKey(py, pm)] || {};
+    var targets = state.items.filter(function(it){
+      var p = prev[it.id];
+      return p && p.amount !== "" && p.amount != null;
+    });
+    if (!targets.length) {
+      toast(py + "年" + pm + "月の金額がありません");
+      return;
+    }
+    var cur = monthRec(ymKey(viewY, viewM));
+    var overwrite = targets.some(function(it){
+      var c = cur[it.id];
+      return c && c.amount !== "" && c.amount != null && Number(c.amount) !== Number(prev[it.id].amount);
+    });
+    function doCopy(){
+      targets.forEach(function(it){
+        if (!cur[it.id]) cur[it.id] = {amount:"", paid:false};
+        cur[it.id].amount = Number(prev[it.id].amount);
+      });
+      save(); render();
+      toast(py + "年" + pm + "月の金額を" + targets.length + "件コピーしました");
+    }
+    if (overwrite) {
+      confirmBox(viewY + "年" + viewM + "月に入っている金額を、前月の金額で書き換えますか？", "書き換える", true, doCopy);
+    } else {
+      doCopy();
+    }
+  });
+
+  /* ---------- 追加・編集フォーム ---------- */
+  var QUICK = ["電気料金","ガス料金","水道料金","携帯電話","インターネット","保険料","家賃","駐車場代","サブスク","新聞代"];
+  QUICK.forEach(function(name){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = "＋ " + name;
+    b.addEventListener("click", function(){
+      if (state.items.some(function(it){ return it.name === name; })) {
+        toast("「" + name + "」はもうあります"); return;
+      }
+      state.items.push({id:uid(), name:name, memo:"", example:false});
+      save(); render();
+      toast("「" + name + "」を追加しました");
+    });
+    $("chips").appendChild(b);
+  });
+
+  function resetForm(){
+    editingId = null;
+    $("nameIn").value = ""; $("memoIn").value = "";
+    $("formTitle").textContent = "項目を追加する";
+    $("saveItemBtn").textContent = "この項目を追加する";
+    $("cancelEditBtn").hidden = true;
+  }
+  $("cancelEditBtn").addEventListener("click", resetForm);
+
+  $("saveItemBtn").addEventListener("click", function(){
+    var name = $("nameIn").value.trim();
+    var memo = $("memoIn").value.trim();
+    if (!name) { toast("項目の名前を入れてください"); $("nameIn").focus(); return; }
+    if (editingId) {
+      var item = null;
+      state.items.forEach(function(it){ if (it.id === editingId) item = it; });
+      if (item) { item.name = name; item.memo = memo; item.example = false; }
+      save(); resetForm(); render();
+      toast("「" + name + "」を保存しました");
+    } else {
+      state.items.push({id:uid(), name:name, memo:memo, example:false});
+      save(); resetForm(); render();
+      toast("「" + name + "」を追加しました");
+    }
+  });
+
+  /* ---------- 例の一括削除 ---------- */
+  $("deleteExamplesBtn").addEventListener("click", function(){
+    var n = state.items.filter(function(it){ return it.example; }).length;
+    confirmBox("例の項目" + n + "件をすべて削除しますか？\n例の金額も消えます。", "削除する", false, function(){
+      var exIds = {};
+      state.items.forEach(function(it){ if (it.example) exIds[it.id] = true; });
+      state.items = state.items.filter(function(it){ return !it.example; });
+      Object.keys(state.records).forEach(function(k){
+        Object.keys(exIds).forEach(function(id){ delete state.records[k][id]; });
+      });
+      save(); render();
+      toast("例の項目を削除しました");
+    });
+  });
+
+  /* ---------- CSV / JSON ---------- */
+  function download(filename, text, type){
+    var blob = new Blob([text], {type: type});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  }
+  function stamp(){
+    var d = new Date();
+    function p(n){ return (n < 10 ? "0" : "") + n; }
+    return d.getFullYear() + p(d.getMonth()+1) + p(d.getDate());
+  }
+  function csvCell(v){
+    var s = String(v == null ? "" : v);
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  $("csvBtn").addEventListener("click", function(){
+    var rows = [["年月","項目","金額（円）","支払い状況","メモ"]];
+    Object.keys(state.records).sort().forEach(function(key){
+      var rec = state.records[key];
+      state.items.forEach(function(item){
+        var r = rec[item.id];
+        if (!r || (r.amount === "" || r.amount == null)) return;
+        rows.push([key, item.name, r.amount, r.paid ? "支払い済み" : "未払い", item.memo || ""]);
+      });
+    });
+    if (rows.length === 1) { toast("書き出す金額がまだありません"); return; }
+    var csv = "﻿" + rows.map(function(r){ return r.map(csvCell).join(","); }).join("\r\n");
+    download("固定費チェック_" + stamp() + ".csv", csv, "text/csv;charset=utf-8");
+    toast("CSVを書き出しました");
+  });
+
+  $("jsonBtn").addEventListener("click", function(){
+    download("固定費チェック_バックアップ_" + stamp() + ".json",
+      JSON.stringify(state, null, 2), "application/json");
+    toast("JSONバックアップを書き出しました");
+  });
+
+  $("importBtn").addEventListener("click", function(){ $("importFile").click(); });
+  $("importFile").addEventListener("change", function(){
+    var file = $("importFile").files[0];
+    $("importFile").value = "";
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      var data;
+      try { data = JSON.parse(String(reader.result)); } catch(e){ data = null; }
+      if (!data || !Array.isArray(data.items) || typeof data.records !== "object" || data.records === null) {
+        toast("このファイルは読み込めませんでした"); return;
+      }
+      confirmBox("読み込むと、今の記録はすべて置き換わります。\nよろしいですか？", "置き換える", true, function(){
+        state = {
+          version: 1,
+          items: data.items.filter(function(it){ return it && it.id && it.name; }).map(function(it){
+            return {id:String(it.id), name:String(it.name), memo:String(it.memo || ""), example:!!it.example};
+          }),
+          records: data.records
+        };
+        resetForm(); save(); render();
+        toast("バックアップを読み込みました");
+      });
+    };
+    reader.readAsText(file);
+  });
+
+  /* ---------- 確認ダイアログ・トースト ---------- */
+  var confirmCallback = null;
+  function confirmBox(text, yesLabel, blue, cb){
+    $("modalText").textContent = text;
+    var yes = $("modalYes");
+    yes.textContent = yesLabel;
+    yes.className = "ok" + (blue ? " blue" : "");
+    confirmCallback = cb;
+    $("overlay").classList.add("show");
+    yes.focus();
+  }
+  $("modalYes").addEventListener("click", function(){
+    $("overlay").classList.remove("show");
+    var cb = confirmCallback; confirmCallback = null;
+    if (cb) cb();
+  });
+  $("modalNo").addEventListener("click", function(){
+    $("overlay").classList.remove("show");
+    confirmCallback = null;
+  });
+  $("overlay").addEventListener("click", function(e){
+    if (e.target === $("overlay")) { $("overlay").classList.remove("show"); confirmCallback = null; }
+  });
+
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2600);
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
